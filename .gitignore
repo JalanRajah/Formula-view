@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.cache/
+*.blend1
+*.pyc
+__pycache__/
+captures/
+*.log
+
+.venv/

@@ -1,0 +1,5 @@
+public/data/*.bin binary
+public/data/*.json -diff
+public/models/*.glb binary
+media/*.html -diff
+media/*.mp4 binary
