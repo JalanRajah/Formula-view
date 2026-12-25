@@ -1,6 +1,6 @@
 // Build a self-contained, file:// safe player. Use the browser gzip decoder
 // to avoid carrying a second decompression library in the release.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 const read = (p) => readFileSync('dist/' + p)
 let html = read('index.html').toString()
@@ -13,6 +13,12 @@ const css = read(html.match(/href="\/?(assets\/[^"]+.css)"/)[1])
       'url(data:font/' + file.split('.').at(-1) + ';base64,' + read(file).toString('base64') + ')'
   )
 const files = [
+  ...(existsSync('dist/models/cars')
+    ? readdirSync('dist/models/cars').map((f) => 'models/cars/' + f)
+    : []),
+  ...['white_sandstone_bricks', 'clean_asphalt'].flatMap((n) =>
+    ['', '_nor'].map((s) => 'surfaces/' + n + s + '.jpg')
+  ),
   'data/race.json',
   'data/track.json',
   'data/telemetry.bin',

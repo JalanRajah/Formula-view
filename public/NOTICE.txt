@@ -391,3 +391,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+Surface study. The color and OpenGL normal textures below are provided under
+CC0 1.0 by their creators via Poly Haven (https://polyhaven.com/license).
+Clean Asphalt, Dimitrios Savva, https://polyhaven.com/a/clean_asphalt
+White Sandstone Bricks, Rob Tuytel, https://polyhaven.com/a/white_sandstone_bricks

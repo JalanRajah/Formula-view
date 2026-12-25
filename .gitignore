@@ -8,3 +8,11 @@ captures/
 *.log
 
 .venv/
+
+# Locally authorized fleet only. Keep licensed originals out of the public repository.
+/public/models/cars/
+/src/teamcars.ts
+/src/instruments.ts
+/src/wheelblur.ts
+/src/merge.ts
+/proof/

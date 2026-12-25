@@ -7,7 +7,7 @@ import { Driver } from './data'
 const uvSets = new WeakMap<T.BufferGeometry, T.BufferGeometry>()
 export function unwrap(g: T.BufferGeometry, helmet = false, top = false) {
   if (uvSets.has(g)) return uvSets.get(g)!
-  const b = g.clone()
+  const b = g.index && !helmet ? g.toNonIndexed() : g.clone()
   const p = b.getAttribute('position')
   const uv = new Float32Array(p.count * 2)
   for (let i = 0; i < p.count; i++) {
@@ -21,7 +21,10 @@ export function unwrap(g: T.BufferGeometry, helmet = false, top = false) {
       uv[i * 2] = 0.5 + x / 2.05
       uv[i * 2 + 1] = 0.5 + z / 5.2
     } else {
-      uv[i * 2] = (z + 2.5) / 5
+      // Split at the centreline so the two sides read in the same direction.
+      const start = i - (i % 3)
+      const side = p.getX(start) + p.getX(start + 1) + p.getX(start + 2) > 0
+      uv[i * 2] = ((z + 2.5) / 5 + (side ? 1 : 0)) / 2
       uv[i * 2 + 1] = y / 1.19
     }
   }
@@ -160,5 +163,91 @@ export function graphics(d: Driver, p: string[], helmet: string) {
     c.textAlign = 'center'
     c.fillText(String(d.n), 256, 37)
   })
-  return { main, spine, lid }
+  function atlas(tex: T.CanvasTexture, cover: boolean) {
+    const pair = canvas(2048, 256, (c) => {
+      for (let k = 0; k < 2; k++) {
+        c.save()
+        c.translate(1024 * k, 0)
+        c.drawImage(tex.image, 0, 0)
+        const draw = (
+          txt: string,
+          x: number,
+          y: number,
+          px: number,
+          w: number,
+          color: string,
+          angle = 0,
+          border = ''
+        ) => {
+          c.save()
+          c.translate(x, y)
+          c.rotate(angle)
+          if (k) c.scale(-1, 1)
+          c.font = 'italic 900 ' + px + 'px Barlow'
+          c.fillStyle = color
+          c.textAlign = 'center'
+          c.textBaseline = 'middle'
+          if (border) {
+            c.lineWidth = 2.3
+            c.strokeStyle = border
+            c.strokeText(txt, 0, 0, w)
+          }
+          c.fillText(txt, 0, 0, w)
+          c.restore()
+        }
+        const ink = ['Audi', 'Haas F1 Team', 'Racing Bulls', 'Cadillac'].includes(d.team)
+          ? '#101827'
+          : '#ffffff'
+        const shade = c.createLinearGradient(0, 10, 0, 256)
+        shade.addColorStop(0, '#030a1200')
+        shade.addColorStop(0.66, '#00000010')
+        shade.addColorStop(1, '#000005ad')
+        c.fillStyle = shade
+        c.fillRect(0, 0, 1024, 256)
+        if (cover) {
+          if (rb) {
+            c.fillStyle = '#101e53'
+            c.fillRect(150, 0, 345, 161)
+            const glow = c.createLinearGradient(300, 40, 370, 139)
+            glow.addColorStop(0, '#ffdd06')
+            glow.addColorStop(1, '#ff8802')
+            c.fillStyle = glow
+            c.beginPath()
+            c.arc(369, 76, 36, 0, Math.PI * 2)
+            c.fill()
+            for (let j = 0; j < 5; j++) {
+              const x = 195 + j * 15,
+                y = 156 - j * 9
+              line(c, '#870414', 6, [x, y + 3, 304, y - 20, 400, y - 47, 465 - j * 6, y - 80])
+              line(c, '#f40825', 5, [x, y, 304, y - 23, 400, y - 50, 465 - j * 6, y - 83])
+            }
+            line(c, '#fff', 1.3, [255, 114, 304, 97, 400, 70, 441, 37])
+            draw('RACING', 361, 75, 13, 69, '#fff', -0.34, '#171d40')
+          }
+          draw(String(d.n), 282, 114, 32, 49, '#fafaf9', -0.31, '#151720')
+          draw(d.code, 420, 102, 11, 33, '#fefefe', 0, '#171e26')
+          draw(d.code, 102, 99, 16, 50, '#fff')
+          for (let j = 0; j < 3; j++)
+            line(c, accent, 2, [68, 115 + 3 * j, 107, 115 + 3 * j, 134, 102 + 3 * j])
+        } else {
+          line(c, '#080c17cc', 1.3, [399, 124, 415, 143, 425, 174, 420, 204])
+          line(c, ink, 1, [425, 199, 467, 197, 552, 189, 589, 180])
+          draw(p[3], 501, 169, 33, 161, ink, -0.14, '#191b29')
+
+          draw(d.code, 609, 143, 10, 34, ink, -0.06, '#101623')
+          draw(String(d.n), 735, 160, 28, 44, ink, 0, '#101623')
+          draw(d.team.toUpperCase(), 790, 165, 9, 55, ink, 0, '#101623')
+          draw(String(d.n), 951, 219, 27, 53, ink, 0, '#262738')
+          if (rb || mer) {
+            draw('AZE', 351, 184, 12, 46, '#fff', -0.14, '#181b25')
+            for (let i = 0; i < 5; i++)
+              line(c, accent, 2, [314 + 4 * i, 179, 358 + 4 * i, 157, 376 + 3 * i, 156])
+          }
+        }
+        c.restore()
+      }
+    })
+    return pair
+  }
+  return { main: atlas(main, false), spine: atlas(spine, true), lid }
 }

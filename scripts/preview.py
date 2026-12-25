@@ -27,7 +27,11 @@ parser.add_argument("--video", action="store_true")
 parser.add_argument(
     "--mix", action="store_true", help="Remix the cached frames without capturing again"
 )
+parser.add_argument("--study",action="store_true",help="Short reel for the Baku scenery revision")
 args = parser.parse_args()
+if args.study:
+    takes = [("9",3,12.68,1.75,0.42),("1",3,10.92,1.5,0.86),("7",63,59.49,1.5,0.32),("4",63,60.24,2,0.67),("8",63,61.05,1.5,0.68),("7",63,5881.64,1.25,0.48)]
+    fps=16
 stills = [
     ("Cover", None, 63, 0),
     ("Start", "7", 63, 1.4),
@@ -44,7 +48,7 @@ stills = [
     ("Final", "7", 63, 5923.543),
 ]
 with sync_playwright() as play:
-    b, p, errors = open_page(play, "embedded", 1280, 720)
+    b, p, errors = open_page(play, "embedded", 1024 if args.study else 1280, 576 if args.study else 720)
     p.add_style_tag(
         content="*, *::before, *::after {transition:none!important;animation:none!important}"
     )
@@ -67,6 +71,7 @@ with sync_playwright() as play:
     def focus(camera, driver):
         p.locator('[data-n="' + str(driver) + '"]').evaluate("el=>el.click()")
         p.keyboard.press(camera)
+        p.wait_for_function("n=>!('carReady' in document.documentElement.dataset)||document.documentElement.dataset.carReady===String(n)", arg=driver, timeout=60000)
 
     if args.stills:
         shot(ROOT / "media" / "Cover.jpg")
@@ -81,6 +86,8 @@ with sync_playwright() as play:
             print("Still", name, flush=True)
         frame(0)
     if args.video:
+        if args.study:
+            p.keyboard.press('h')
         dest = ROOT / ".cache" / "preview-video.mp4"
         dest.parent.mkdir(exist_ok=True)
         proc = subprocess.Popen(

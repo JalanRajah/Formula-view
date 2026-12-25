@@ -21,7 +21,7 @@
 
 用户仓库的 [fccd2bb](https://github.com/JalanRajah/Formula-view/commit/fccd2bbdf6ade844fce841eca7dfd920330307c9) 保留在 `race/` 和 `output/race/`。新版 Blender 构建直接调用其 `mesh/primitives.py` 与 `mesh/landmarks.py`，并参考原型的本地坐标、维修区和看台布置。未更改原始 HTML、视频及 Blender 工程。新 GLB 与网页可单独使用。
 
-参考 [Vegas Replay 源码](https://github.com/osadavc/vegas-gp-2026-replay/tree/7da92b44b1f327f29b22460ae425ff1f592a145b) 和[线上效果](https://vegas-gp-2026-replay.vercel.app/)。检查时仓库根目录无 LICENSE，GitHub 的 license 字段为空。字体目录的 Saira 许可不覆盖项目。未导入其源码、SVG、标志、模型、贴图、音频或比赛数据。
+参考 [Vegas Replay 源码](https://github.com/osadavc/vegas-gp-2026-replay/tree/7da92b44b1f327f29b22460ae425ff1f592a145b) 和[线上效果](https://vegas-gp-2026-replay.vercel.app/)。检查时仓库根目录无 LICENSE，GitHub 的 license 字段为空。字体目录的 Saira 许可不覆盖项目。本公开分支不包含上游的源码、模型、车队贴图、音频或比赛数据。
 
 | 模块 | 参考实现观察 | 本版处理 |
 | --- | --- | --- |
@@ -31,7 +31,14 @@
 | 交互 | 机位导演、计时塔、事件条、遥测卡片、画中画、数据抽屉 | 保留相近的布局和快捷键，独立制作中文界面、图形和时间控制器 |
 | 声音 | 上游 SOUND 文档列有比赛车载、练习起步与赛道录音，另有维修区 WAV 和音频工作线程 | 未取得录音再分发授权。使用 Web Audio 生成引擎谐波、变速箱音、环境噪声、声像和多普勒变化，无配乐 |
 
-若要使用原版美术资源，仍需取得作者和相关权利人对各队 GLB、贴图、赞助商标、头盔、轮胎、录音及衍生音频的授权。代码、图形界面和模型的权限应分开确认。当前提交未代替权利人授予任何许可。
+项目所有者已确认取得作者许可。带有原车队模型的版本单独交付给项目所有者。公开分支保留 `src/fleet.ts` 入口与独立制作的底盘，避免通过公共 Git 历史再分发原作者资产。加载有权使用的车队包时，可选模块 `src/teamcars.ts` 导出 `fleet(drivers, refresh)`，按发车顺序返回符合 TeamCar 接口的实例。仅在此模块缺失或加载出错时启用普通替换接口。单文件构建会内嵌本机车队资源，请勿将带私有资源的 HTML 提交到公开仓库。
+
+### 巴库场景修订
+
+- 旧城的 8 号弯参考 [2026 年排位赛照片](https://cdn-2.motorsport.com/images/amp/0kZXlA86/s1000/george-russell-mercedes.webp)、[爬坡沿街立面](https://images.motorsport-magazin.com/images/1200/900/0762594.jpg)和[城门反向视角](https://cdn-9.motorsport.com/images/amp/6xEkVvj0/s1000/pistin-genel-gorunumu.jpg)。城门、垛口、塔楼、白绿过街线、路牌、波形护栏和维修区均独立建模。临街楼依据风格和尺度重建，广告为程序绘制的近似示意，不保证各年份具体赞助位与赛事直播一致。
+- 主看台五分区参考 [GP Destinations](https://gpdestinations.com/f1-tickets-azerbaijan-grand-prix-in-baku/)，部分遮棚参考 [GP Traveller](https://www.gptraveller.co.uk/trip_planner/choosing-a-grandstand-at-the-azerbaijan-grand-prix/)，维修楼玻璃与框架参考 [TK Project](https://tkproject.az/en/projects-en/1463/?lang=en)。看台与指挥台由 巴库赛道曲线分段布置。
+- 路面和城墙的颜色与法线贴图来自 Poly Haven 的 [Clean Asphalt](https://polyhaven.com/a/clean_asphalt) 和 [White Sandstone Bricks](https://polyhaven.com/a/white_sandstone_bricks)，按 [CC0](https://polyhaven.com/license) 使用。这些为通用材质样本，非巴库原址扫描。照片仅供参考。
+- 太阳方向按 2026-09-26 的纬度、经度和发车 UTC 时刻近似，随回放时刻变化。光强、色温、云层和雾为艺术调校。树木、公园摆设和观众采用确定性程序布置。
 
 ### 授权模型接口
 

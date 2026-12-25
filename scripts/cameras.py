@@ -26,6 +26,7 @@ assets = json.loads(
     .split("<script>window.BAKU=", 1)[1]
     .split("</script>", 1)[0]
 )
+assets={name:v for name,v in assets.items() if name in ("data/telemetry.bin","data/race.json","data/track.json","models/boulevard.glb")}
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     page = browser.new_page(viewport={"width": 1280, "height": 720})

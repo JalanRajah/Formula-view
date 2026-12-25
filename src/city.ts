@@ -1,3 +1,6 @@
+import { grandstandCrowd, paddockGlass, signalRack } from './straight'
+import { streetTrees } from './trees'
+import { useSurfaces } from './surfaces'
 import * as T from 'three'
 import { Road, L, turns } from './data'
 import { textures } from './textures'
@@ -41,7 +44,8 @@ class Batch {
 }
 export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
   const { dictionary, texture } = textures(),
-    rnd = generator(92026)
+    rnd = generator(92026),
+    detail = generator(8045)
   const cells = new Map<string, Batch>(),
     colors = new Map<string, T.Color>()
   let sector = 0
@@ -179,11 +183,33 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
   scene.add(sky)
   scene.fog = new T.FogExp2(0xc6e0f0, 0.00152)
   const coast = orient(0)
-  const blue = '#3189a0'
+  const blue = '#34869b'
+  texture(
+    'water',
+    canvas(1024, 512, (c) => {
+      const r = generator(499)
+      c.fillStyle = '#267e95'
+      c.fillRect(0, 0, 1024, 512)
+      for (let i = 0; i < 23500; i++) {
+        c.fillStyle = i % 3 ? '#a7eeee24' : '#104f6535'
+        c.fillRect(r() * 1024, r() * 512, 1 + 27 * r() ** 2, 0.35 + 1.1 * r())
+      }
+    })
+  )
   const root = q(0)
   const district = (s: number, d: number, h: number) => plus(forward(side(root, d, coast), s, coast), h)
   sector = -2
   box(district(-920, -1700, -14), coast, 3600, 10, 7100, blue)
+  quad(
+    'water',
+    district(-4340, -2600, -3.91),
+    district(2200, -2600, -3.91),
+    district(2200, -101, -3.91),
+    district(-4340, -101, -3.91),
+    '#fff',
+    50,
+    39
+  )
   box(district(-845, 735, -15), coast, 1670, 13, 5500, '#aca392')
   // A street network visible from the helicopter. The quays follow the main straight.
   for (let j = 0; j < 16; j++) {
@@ -211,7 +237,7 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
   ]
   const matAt = (s: number) =>
     'ad' +
-    ([0, 1, 3, 0, 2, 1, 0, 2, 3, 2, 0, 1, 3, 1, 3, 0, 2, 1, 0][ranges.findIndex((n) => n > s) - 1] ?? 0)
+    ([4, 0, 5, 6, 2, 1, 7, 2, 3, 2, 0, 1, 5, 1, 3, 0, 2, 1, 4][ranges.findIndex((n) => n > s) - 1] ?? 0)
   function pitWidth(s: number) {
     return s < 380
       ? 18
@@ -247,17 +273,20 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
         const k = 'asphalt|' + sector
         if (!cells.has(k)) cells.set(k, new Batch())
         const cell = cells.get(k)!
-        cell.quad(a, bb, c, d, new T.Color('#ffffff'), 1, 1)
+        const scuff = 1 - 0.19 * Math.max(0, ...turns.map((t) => 1 - Math.abs(t - 23 - (s + e) / 2) / 48))
+        cell.quad(a, bb, c, d, new T.Color().setScalar(scuff), 1, 1)
         cell.uv.splice(-8, 8, 0, s / 17, 1, s / 17, 1, e / 17, 0, e / 17)
         if (j < 535 || j > 5740) {
-          quad(
-            'solid',
-            q(s, w - 0.3, -0.013),
-            q(s, pitWidth(s), -0.013),
-            q(e, pitWidth(e), -0.013),
-            q(e, v - 0.3, -0.013),
-            '#88888a'
+          cell.quad(
+            q(s, w, -0.001),
+            q(s, pitWidth(s), -0.001),
+            q(e, pitWidth(e), -0.001),
+            q(e, v, -0.001),
+            new T.Color('#f4f3ef'),
+            1,
+            1
           )
+          cell.uv.splice(-8, 8, 0, s / 17, 0.69, s / 17, 0.69, e / 17, 0, e / 17)
           for (const x of [9.6, 15.6]) if (s > 5795 || s < 260) flat(s, e, x, x + 0.12, 0.016, '#e9eced')
         }
         for (const r of [-1, 1]) {
@@ -266,13 +295,29 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
           const out = r * h,
             out2 = r * h2
           quad(
-            'solid',
+            s > 2420 && s < 3250 ? 'walk' : 'solid',
             q(s, out, -0.19),
             q(s, r * 39, -0.37),
             q(e, r * 39, -0.37),
             q(e, out2, -0.19),
-            '#b6ac96'
+            s > 2420 && s < 3250 ? '#f5efe7' : '#b6ac96',
+            5,
+            (e - s) / 6
           )
+          // Historic gate approach has a painted crossing, not a continuous racing kerb.
+          if (s > 2704 && s < 2892 && r === 1) {
+            const inner = w - 0.26,
+              outer = v - 0.26
+            quad(
+              'solid',
+              q(s, inner, 0.012),
+              q(s, inner - 0.116, 0.012),
+              q(e, outer - 0.116, 0.012),
+              q(e, outer, 0.012),
+              '#eae6d7'
+            )
+            continue
+          }
           const edge =
             turn && r === Math.sign(Math.sin(orient(turn + 10) - orient(turn - 10))) ? 0.99 : 0.43
           const u = r * (w - edge),
@@ -285,15 +330,26 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
             q(e, v2, 0.012),
             '#ecebe3'
           )
-          if (edge > 0.7)
+          if (edge > 0.7) {
             quad(
               'solid',
               q(s, w * r, 0.018),
               q(s, u, 0.018),
               q(e, v2, 0.018),
               q(e, v * r, 0.018),
-              Math.floor(s / 2.25) % 2 ? '#f2f3ee' : '#da263c'
+              Math.floor(s / 2.25) % 2 ? '#e2ded6' : '#bc2434'
             )
+            if (s > 2470 && s < 3210) {
+              const aa = q(s, w * r, 0.026),
+                ab = q(s, u, 0.026)
+              const ba = q(e, v * r, 0.026),
+                bb = q(e, v2, 0.026)
+              const edge = (k: number) => aa.clone().lerp(ba, k)
+              const inner = (k: number) => ab.clone().lerp(bb, k)
+              for (const i of [0.02, 0.51])
+                quad('solid', edge(i), inner(i), inner(i + 0.037), edge(i + 0.037), '#544b47')
+            }
+          }
         }
       }
       const m = (j + b) / 2,
@@ -306,6 +362,57 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
           w = Math.max(w, pitWidth(j))
           v = Math.max(v, pitWidth(b))
         }
+        const byFort = r === 1 && m > 2660 && m < 2910
+        if (byFort) {
+          const limestone = m < 2740 || m > 2840
+          for (let h = 0; h < 6; h++) {
+            const a = j + ((b - j) * h) / 6,
+              z = j + ((b - j) * (h + 1)) / 6
+            const d = road.width(a),
+              e = road.width(z)
+            if (limestone) {
+              wall(a, z, d, -0.1, 1.15, '#fff0de', 'stone', (z - a) / 5, 0.188, e)
+              wall(a, z, d - 0.015, 1.04, 0.082, '#c6ae98', 'solid', 1, 1, e - 0.015)
+              quad(
+                'solid',
+                q(a, d, 1.12),
+                q(z, e, 1.12),
+                q(z, e + 0.48, 1.12),
+                q(a, d + 0.48, 1.12),
+                '#d7c5ab'
+              )
+            } else {
+              // Armco channels have bright upper lips and dark recessed ribs.
+              for (let i = 0; i < 3; i++) {
+                const y = 0.115 + i * 0.302
+                for (const [y0, y1, x0, x1, col] of [
+                  [0, 0.054, 0, 0.054, '#52595e'],
+                  [0.054, 0.169, 0.054, 0.052, '#919899'],
+                  [0.169, 0.254, 0.052, 0, '#c9cccb'],
+                  [0.254, 0.302, 0, 0.014, '#687079'],
+                ] as const)
+                  quad(
+                    'solid',
+                    q(a, d + x0, y + y0),
+                    q(z, e + x0, y + y0),
+                    q(z, e + x1, y + y1),
+                    q(a, d + x1, y + y1),
+                    col
+                  )
+              }
+              if (h % 2 === 0) block(a, d + 0.115, -0.12, 0.13, 0.135, 1.12, '#777e7d')
+              quad(
+                'solid',
+                q(a, d, 0.992),
+                q(z, e, 0.992),
+                q(z, e + 0.19, 0.992),
+                q(a, d + 0.19, 0.992),
+                '#c8ceca'
+              )
+            }
+          }
+          continue
+        }
         const step = tight && !(m > 5440 || m < 210) ? 3 : 1
         for (let h = 0; h < step; h++) {
           const a = j + ((b - j) * h) / step,
@@ -314,7 +421,17 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
             k = r * T.MathUtils.lerp(w, v, (h + 1) / step)
           if (!(r === 1 && m < 260)) {
             wall(a, z, l, -0.26, 1.43, '#d4d4cc', 'solid', 1, 1, k)
-            wall(a, z, l - 0.028 * r, 0.1, 0.974, '#fff', ad, step === 1 ? 2 : 1, 1, k - 0.028 * r)
+            const historic = m > 2550 && m < 3030
+            const panel = historic ? (m < 2728 ? 'ad5' : m < 2744 ? 'ad6' : m < 2860 ? 'ad7' : 'ad5') : ad
+            wall(a, z, l - 0.028 * r, 0.1, 0.974, '#fff', panel, step === 1 ? 2 : 1, 1, k - 0.028 * r)
+            if (historic) {
+              const v0 = q(a, l, 1.17),
+                v1 = q(z, k, 1.17)
+              quad('solid', v0, v1, q(z, k + r * 0.36, 1.17), q(a, l + r * 0.36, 1.17), '#c6bfae')
+              block(a, l, 1.12, 0.075, 0.083, 2.74, '#666763')
+              for (const y of [1.31, 3.76])
+                wall(a, z, l - 0.03 * r, y, 0.041, '#6c706e', 'solid', 1, 1, k - 0.03 * r)
+            }
             wall(a, z, l, 1.16, 2.62, '#fff', 'wire', step === 1 ? 2 : 1, 1, k)
           }
           if (hasPit && (m > 5890 || m < 395)) {
@@ -357,6 +474,38 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
         0.021,
         (i + j) % 2 ? '#161926' : '#f4f4ef'
       )
+  // Individual static helpers share the cell's material batches.
+  texture('absheron', grandstandCrowd(), true)
+  texture('pitglazing', paddockGlass())
+  texture('signals', signalRack())
+  texture('pitboard', lettering('#AzerbaijanGP', '#f6f4ed', '#682842', 'bold 91px Barlow'))
+  // Tangential and vertical braces. Two crossed strips stay readable
+  // from both the tarmac and the overhead camera.
+  function girder(u: Point, v: Point, r: number, ink: string) {
+    const axis = v.clone().sub(u).normalize()
+    const j = new V().crossVectors(axis, Math.abs(axis.y) < 0.97 ? up : new V(1, 0, 0)).normalize()
+    const k = new V().crossVectors(axis, j)
+    for (const o of [j, k]) {
+      quad(
+        'solid',
+        u.clone().addScaledVector(o, r),
+        v.clone().addScaledVector(o, r),
+        v.clone().addScaledVector(o, -r),
+        u.clone().addScaledVector(o, -r),
+        ink
+      )
+    }
+  }
+  for (let j = -117; j < 230; j += 6) {
+    for (const y of [1.24, 3.75]) wall(j, j + 6, -7.75, y, 0.055, '#5c666b')
+    block(j, -7.86, 1.16, 0.117, 0.123, 2.68, '#606973')
+    block(j, -7.825, 1.16, 0.27, 0.18, 0.22, '#83878a')
+    flat(j, j + 6, -7.84, -8.15, 1.178, '#c2c0b9')
+    block(j, 7.96, 1.17, 0.09, 0.115, 1.45, '#757e85')
+    // Short outriggers on spectator side of the catch fencing.
+    girder(q(j, -7.86, 3.74), q(j, -8.46, 4.04), 0.047, '#68717b')
+    girder(q(j, -8.46, 4.04), q(j + 6, -8.46, 4.04), 0.016, '#535b61')
+  }
   flat(93, 93.28, -7.8, 7.8, 0.02, '#fff')
   for (let i = 0; i < 22; i++) {
     const s = 90 - i * 8,
@@ -374,15 +523,45 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
     const w = road.width(s)
     for (const r of [-1, 1]) block(s, r * (w + 0.29), 0, 0.79, 0.49, 7.9, '#585e67')
     block(s, 0, 5.56, 1.3, 2 * w + 1, 2.36, '#243647')
-    sign(s - 0.68, 5.61, 2 * w + 0.88, 2.24, s === 106 ? 'ad0' : matAt(s))
-    if (s === 106)
-      for (let j = -2; j <= 2; j++) {
-        block(s - 0.35, j * 0.58, 4.46, 0.43, 0.51, 1.16, '#14181d')
-        for (const h of [4.72, 5.18]) block(s - 0.62, j * 0.58, h, 0.18, 0.32, 0.34, '#59161b')
+    sign(s - 0.68, 5.61, 2 * w + 0.88, 2.24, s === 106 ? 'ad4' : matAt(s))
+    if (s === 106) {
+      const edge = w + 0.36
+      const face = (x: number, y: number, width: number, h: number, id: string) => {
+        const a = q(x, -width / 2, y),
+          b = q(x, width / 2, y)
+        quad(id, a, b, plus(b, h), plus(a, h))
       }
+      face(s + 0.67, 5.64, 2 * edge, 2.19, 'pitboard')
+      for (const f of [-0.63, 0.63]) {
+        block(s + f, 0, 5.51, 0.12, 2 * edge, 0.105, '#889096')
+        block(s + f, 0, 7.86, 0.11, 2 * edge, 0.11, '#858f96')
+      }
+      // Gantry underside and hung lighting rack visible from the TV lens.
+      for (let i = -8; i < 8; i++) {
+        girder(q(s - 0.6, i, 5.52), q(s + 0.6, i + 1, 5.52), 0.047, '#7d868c')
+        girder(q(s + 0.6, i, 5.52), q(s - 0.6, i + 1, 5.52), 0.047, '#5a6269')
+      }
+      for (const y of [4.46, 5.48]) block(s - 0.08, 0, y, 0.66, 3.12, 0.09, '#585e61')
+      for (let i = -2; i <= 2; i++) {
+        const d = i * 0.606
+        block(s - 0.08, d, 4.49, 0.5, 0.576, 1.025, '#252b31')
+        block(s - 0.08, d, 5.48, 0.26, 0.18, 0.23, '#71787c')
+      }
+      sign(s - 0.35, 4.52, 2.99, 0.99, 'signals')
+      face(s + 0.18, 4.52, 2.99, 0.99, 'signals')
+    }
   }
   // Garages and hospitality decks.
-  block(58, 27, -0.32, 356, 16, 13, '#ced1ce')
+  // A single 356 m straight block crossed the inner curve of the facade
+  // and hid the glazing. The building follows the survey in short bays.
+  for (let k = -111; k <= 231; k += 18) {
+    block(k, 28.2, -0.6, 18.05, 14.2, 13.22, '#b7b6ae')
+    block(k, 26.74, 12.54, 18.05, 17.26, 0.31, '#dcddd7')
+    block(k, 34.88, 12.82, 18.04, 0.19, 0.5, '#e8e7e2')
+    block(k, 19.04, 12.82, 18.04, 0.19, 0.5, '#e8e7e2')
+    wall(k - 9, k + 9, 20.83, 0.01, 4.72, '#675f58')
+    flat(k - 9, k + 9, 18, 21.2, 0.019, '#888786')
+  }
   const boxes = [
     'McLaren',
     'Mercedes',
@@ -451,28 +630,79 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
       b = district(x, 81.6, 8.42)
     quad('flag', a, b, plus(b, 1.94), plus(a, 1.94))
   }
+  const plantTree = streetTrees(dictionary, quad)
   for (const x of [-48, 134, 200, 236]) {
     plaza(x, 108, -0.35, 12, 54, 0.37, '#96a372')
     for (let i = 0; i < 6; i++) {
       const tree = district(x, 86 + 8.6 * i, 0)
-      box(tree, coast, 0.47, 6, 0.47, '#614d3d')
-      for (const a of [0, 1.04, 2.09]) {
-        const b = side(tree, 5, a),
-          c = side(tree, -5, a)
-        quad('foliage', plus(b, 2), plus(c, 2), plus(c, 13), plus(b, 13))
-      }
+      plantTree(tree, 10.8 + 1.1 * Math.sin(x + i * 2.4), coast + i * 2.36)
     }
   }
+  // Promenade gardens between the back of Absheron and the Caspian quay.
+  // These are park blocks aligned to the shore, independent of the racing line.
+  const beds = generator(426)
+  for (let n = 0; n < 24; n++) {
+    sector = 53 + Math.floor(n / 6)
+    const x = -653 + n * 44
+    const base = district(x, -60, -2.05)
+    if (!clear(base, 38)) continue
+    box(base, coast, 49, 1.66, 44.1, '#bfb59d')
+    for (const [d, w] of [
+      [-47, 11.4],
+      [-66, 16.9],
+      [-79, 4.12],
+    ]) {
+      const garden = district(x, d, -0.42)
+      box(garden, coast, w + 0.46, 0.19, 39.5, '#c6bba3')
+      box(garden, coast, w, 0.25, 39.1, n % 3 === 1 ? '#7b9258' : '#798b57')
+      for (let j = -1; j <= 1; j++) {
+        const spot = district(x + j * 12 + beds() * 3, d + (beds() - 0.5) * w * 0.59, -0.22)
+        if (d === -79 && j !== 0) continue
+        plantTree(spot, 6.3 + beds() * 6.3, 6 * beds())
+      }
+      for (const end of [-1, 1])
+        box(district(x, d + w * 0.46 * end, -0.22), coast, 0.59, 0.62, 36.9, '#506335')
+    }
+    for (const j of [-12, 10]) {
+      const pole = district(x + j, -55.2, -0.4)
+      box(pole, coast, 0.113, 4.89, 0.113, '#48494a')
+      box(plus(pole, 4.83), coast, 0.43, 0.47, 0.43, '#eee3c8')
+      box(plus(pole, 5.3), coast, 0.57, 0.13, 0.57, '#494644')
+      const bench = district(x + j + 4, -57.11, -0.4)
+      box(bench, coast, 0.64, 0.46, 2.34, '#835b3f')
+      box(side(bench, -0.29, coast), coast, 0.12, 0.86, 2.34, '#966944')
+    }
+    if (n % 4 === 1) {
+      const kiosk = district(x + 13, -87, -1.55)
+      box(kiosk, coast, 5, 3.1, 9, '#695546')
+      box(plus(kiosk, 1.07), coast, 5.13, 1.51, 9.08, '#475d64')
+      box(plus(kiosk, 3.1), coast, 6.24, 0.26, 10.3, '#f5e8d5')
+    }
+  }
+  sector = 0
   for (const [i, team] of boxes.entries()) {
     const p = paints[team]
     const s = [55, 73, 91, 109, 127, 145, 163, 182, 201, 220, 239][i]
     texture('garage' + i, lettering(p[3], 'white', '#0e1829'))
     for (let j = -1; j <= 1; j++) {
       const k = s + j * 6
-      block(k, 18.9, 0.02, 5.8, 0.45, 4.59, '#182331')
+      block(k, 20.52, 0.02, 5.8, 0.45, 4.59, '#1b2630')
+      block(k, 19.6, 3.99, 5.91, 2.81, 0.23, '#a9aeb1')
+      for (const n of [-1, 1]) {
+        block(k + n * 2.82, 19.68, 0.01, 0.21, 2.74, 4.39, '#7c868d')
+        block(k + n * 1.26, 19.61, 3.83, 1.76, 0.18, 0.09, '#e2eaea')
+      }
       block(k, 18.65, 4.16, 5.92, 0.52, 0.53, p[0])
-      for (const h of [1, 2.3, 3.7]) block(k, 18.57, h, 5.5, 0.075, 0.064, '#acadaf')
-      block(k, 18.56, 0.64, 5.26, 0.28, 1.06, '#39404b')
+      for (const h of [1, 2.3, 3.7]) block(k, 20.22, h, 5.5, 0.075, 0.064, '#acadaf')
+      for (const offset of [-1.92, 0, 1.92]) {
+        block(k + offset, 19.94, 0.02, 1.58, 0.57, 1.72, '#37404a')
+        for (const h of [0.39, 0.71, 1.03, 1.35]) block(k + offset, 19.64, h, 1.45, 0.06, 0.04, '#7f868e')
+      }
+      block(k, 18.64, 0.06, 5.24, 0.61, 1.55, '#282f36')
+      for (const a of [-1.72, 0, 1.72]) {
+        block(k + a, 18.3, 0.12, 0.055, 0.06, 1.4, '#616976')
+        block(k + a + 0.67, 18.29, 1.24, 0.81, 0.04, 0.05, '#b7bdc1')
+      }
       block(k, 18.39, 1.61, 5.24, 0.105, 0.073, p[1])
       for (const a of [-1, 1]) {
         block(k + a * 2.41, 18.32, 0, 0.145, 0.17, 4.26, p[1])
@@ -490,21 +720,48 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
       }
       wall(k - 2.91, k + 2.91, 18.29, 3.26, 0.96, '#ffffff', 'garage' + i)
       flat(k - 2.9, k + 2.9, 16.92, 18.42, 0.023, p[0])
-      for (const a of [-1, 1]) flat(s + 3.66 * a, s + 3.66 * a + 0.12, 14, 18.3, 0.025, '#fce88a')
+      if (j === 0)
+        for (const a of [-1, 1]) flat(s + 3.66 * a, s + 3.66 * a + 0.12, 14, 18.3, 0.025, '#ddcb6e')
     }
-    wall(s - 9, s + 9, 18.53, 5.44, 6.38, '#fff', 'face5', 2, 1)
+    for (const y of [5.12, 9.12]) {
+      wall(s - 9, s + 9, 18.53, y, 3.17, '#f0f1ee', 'pitglazing')
+      wall(s - 9, s + 9, 17.1, y + 0.17, 0.67, '#758084')
+      block(s, 17.14, y + 0.89, 18, 0.065, 0.06, '#d6dbdc')
+      for (let k = -8; k <= 8; k += 2) block(s + k, 17.1, y, 0.046, 0.067, 0.9, '#a1a5a7')
+    }
+    block(s, 18.66, 8.25, 18, 0.33, 0.54, '#dddcd8')
+    wall(s - 8.8, s + 8.8, 17.33, 5.18, 1.49, '#e1dfda', 'absheron')
+    for (const k of [-6, 0, 6]) block(s + k, 18.16, 4.57, 0.24, 0.85, 7.96, '#d9dbd9')
     for (const h of [4.78, 8.73, 11.75]) block(s, 18.51, h, 18.5, 3.12, 0.49, '#f1eee2')
     wall(s - 9, s + 9, 16.94, 11.3, 1.14, '#ffffff', 'garage' + i, 2)
     block(s - 8.9, 18.28, 0, 0.52, 1, 12, '#eeeeee')
     block(s, 19.56, 12.2, 18.5, 12, 0.37, '#dddcd7')
-    block(s, 8.65, 1.21, 7, 1.13, 1.5, '#213346')
-    block(s, 8.65, 2.73, 7.3, 1.5, 0.12, p[0])
+    // Engineers' pit wall islands with individual displays and rack supports.
+    block(s, 8.65, 1.21, 7, 1.13, 1.33, '#252e38')
+    block(s, 8.65, 2.63, 7.3, 1.5, 0.13, p[0])
+    for (let k = -3; k <= 3; k++) {
+      block(s + k, 9.22, 1.59, 0.89, 0.09, 0.55, '#101c23')
+      for (let m = 0; m < 3; m++)
+        block(s + k - 0.12, 9.29, 1.72 + m * 0.11, 0.3 + m * 0.14, 0.02, 0.029, m === 1 ? p[1] : '#8ca6ab')
+      if (k % 3 === 0) block(s + k, 9.19, 1.25, 0.07, 0.07, 1.45, '#7d8488')
+    }
+    wall(s - 3.45, s + 3.45, 8.01, 1.52, 0.88, '#fff', 'garage' + i)
   }
   for (let j = -108; j < 45; j += 9) {
-    block(j, 19.2, 0.1, 9.1, 1, 11.9, '#fff', 'face4', 1, 2)
-    for (const h of [5.1, 10.7, 11.6]) block(j, 18.5, h, 9.1, 3, 0.41, '#eae8e1')
-    block(j - 4.4, 18.49, 0.1, 0.28, 1.1, 11.8, '#e3ded4')
-    if (j % 27 === 0) wall(j - 4.5, j + 4.5, 16.83, 10.98, 1.11, '#fff', 'ad0')
+    // Glass-fronted race control and hospitality along the pit entry.
+    block(j, 19.93, 0.01, 9.08, 2.57, 4.52, '#c8ccca')
+    wall(j - 4.13, j + 4.13, 18.59, 0.72, 3.14, '#ddd', 'pitglazing')
+    for (const y of [4.64, 8.53]) {
+      block(j, 19.16, y, 9.13, 4.46, 0.32, '#ebeae5')
+      wall(j - 4.5, j + 4.5, 18.19, y + 0.29, 3.71, '#fff', 'pitglazing')
+      wall(j - 4.5, j + 4.5, 17.12, y + 0.32, 0.91, '#6f8188')
+      block(j, 17.09, y + 1.24, 9, 0.07, 0.07, '#c8ccca')
+      for (let k = -4; k <= 4; k += 2) block(j + k, 17.09, y + 0.32, 0.07, 0.09, 0.93, '#c8ccca')
+      if (j % 27 !== 0) wall(j - 4.33, j + 4.33, 17.54, y + 0.3, 1.45, '#ccc', 'absheron', 0.5)
+    }
+    block(j, 19.22, 12.32, 9.07, 5.4, 0.47, '#dfdfdc')
+    block(j - 4.45, 18.45, 0.04, 0.32, 1.2, 12.64, '#dcdcd6')
+    if (j % 27 === 0) wall(j - 4.5, j + 4.5, 16.86, 7.98, 1.11, '#fff', 'pitboard')
   }
   for (let j = -108; j < 225; j += 18) {
     for (let i = 0; i < 5; i++) block(j, 23 + i * 2.3, 12.91, 13, 0.14, 0.14, '#999b9d')
@@ -533,7 +790,87 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
     block(s + 6, r * (d + 0.46), -0.1, 0.08, 0.08, rows * 0.58 + 6.9, '#d5d8da')
     wall(s + 3.4, s + 6, r * (d + 0.46), rows * 0.58 + 5.46, 1.28, '#fff', 'flag')
   }
-  for (let s = -112; s < 198; s += 20) stand(s, -1, 14)
+  // Five sections facing the pits. The central C block is the largest.
+  // The front rows see the sky and the back rows sit below the peaked canopy.
+  const fansRng = generator(166)
+  const sections = ['A', 'A', 'A', 'B', 'B', 'B', 'C', 'C', 'C', 'C', 'D', 'D', 'D', 'E', 'E', 'E']
+  for (const [i, section] of sections.entries()) {
+    const s = -112 + i * 20
+    const breakBefore = section !== sections[i - 1]
+    const gap = breakBefore ? 1.54 : 0.78
+    const start = s - 10 + gap,
+      end = s + 9.3
+    for (let j = 0; j < 14; j++) {
+      const d = -10.82 - j * 0.92,
+        h = 1.87 + j * 0.58
+      block(s, d, h - 0.57, 20, 0.96, 0.59, '#62686b')
+      block(s - 9.94 + gap * 0.5, d, h - 0.26, gap, 0.45, 0.29, '#bab6aa')
+      block(s - 9.94 + gap * 0.5, d + 0.47, h - 0.3, gap, 0.45, 0.29, '#c5c2b8')
+      const shade =
+        j < 4 ? '#fffcf7' : ['#d8dada', '#e7e5de', '#d8dada', '#cdd0cf'][Math.floor(fansRng() * 4)]
+      wall(start, end, d, h, 1.65, shade, 'absheron', 0.94 + fansRng() * 0.18)
+      if (j % 2 === 0) {
+        block(start + 0.03, d, h, 0.059, 0.06, 0.97, '#a6a9a8')
+        if (j < 12) girder(q(start, d, h + 0.95), q(start, d - 1.84, h + 2.11), 0.035, '#b1b3b0')
+      }
+    }
+    block(s, -10.67, -0.1, 20, 0.43, 1.99, '#777e82')
+    block(s, -10.4, 1.81, 20, 0.17, 0.12, '#454b50')
+    for (const y of [2.26, 2.75]) block(s, -10.32, y, 20, 0.072, 0.063, '#a3a5a4')
+    for (let k = -9; k < 10; k += 2) block(s + k, -10.32, 1.78, 0.064, 0.068, 1, '#acb0b0')
+    if (i % 3 !== 1) {
+      const f = s + 3 + fansRng() * 3
+      wall(f - 1.18, f + 1.18, -10.23, 1.49, 1.23, '#efefef', 'flag')
+    }
+    if (breakBefore || i % 3 === 2)
+      wall(start + 1.67, start + 7.84, -10.21, 1.26, 1.27, '#dfdfdf', 'pitboard')
+    // Steel undercroft and cantilevered tent. All rails share solid material.
+    for (let k = -10; k < 10; k += 5) {
+      block(s + k, -23.47, -0.28, 0.24, 0.24, 13.17, '#858b8e')
+      girder(q(s + k, -23.47, 0.03), q(s + k + 5, -23.47, 8.9), 0.067, '#6d767c')
+      girder(q(s + k, -23.47, 8.9), q(s + k + 5, -23.47, 0.03), 0.067, '#777d80')
+    }
+    block(s, -23.47, 9.69, 20, 0.19, 0.21, '#6c7375')
+    block(s, -23.47, 12.65, 20, 0.19, 0.21, '#818485')
+    for (let k = -10; k < 10; k += 10) {
+      const start = s + k
+      const point = (n: number, d: number) =>
+        q(start + n, d, (n === 5 ? 14.37 : 13.02) + (-d - 14) * 0.032)
+      for (const n of [0, 5]) {
+        quad(
+          'solid',
+          point(n, -13.47),
+          point(n, -24.71),
+          point(n + 5, -24.71),
+          point(n + 5, -13.47),
+          n === 0 ? '#dadcd8' : '#eeeee7'
+        )
+        for (const d of [-13.47, -24.71]) girder(point(n, d), point(n + 5, d), 0.067, '#d1d5d3')
+      }
+      for (const d of [-23.54, -17.52, -13.56])
+        girder(point(5, d), q(start + 5, d, 12.66), 0.05, '#92999a')
+      block(start + 5, -13.57, 12.52, 10.03, 0.19, 0.52, '#30485c')
+      block(start + 5, -19.32, 12.63, 0.13, 11.69, 0.18, '#7c8587')
+      block(start, -19.32, 12.68, 0.15, 11.69, 0.21, '#848e94')
+      block(start, -13.86, 0.11, 0.12, 0.12, 12.79, '#a3adb1')
+      for (let n = 0; n < 8; n++) {
+        const h = n % 2 === 0 ? 12.69 : 12.1
+        girder(
+          q(start, -13.82 - n * 1.27, h),
+          q(start, -13.82 - (n + 1) * 1.27, 24.79 - h),
+          0.046,
+          '#989fa1'
+        )
+      }
+      block(start, -18.88, 12.05, 0.11, 10.46, 0.11, '#858e92')
+      girder(q(start, -13.86, 9.95), q(start, -16.48, 12.2), 0.082, '#919c9f')
+      wall(start, start + 10, -13.44, 12.53, 0.49, '#e9e7e3', 'ad2', 2)
+    }
+    if (breakBefore) {
+      block(s - 9.5, -14.15, 12.99, 0.064, 0.075, 3.49, '#a9a9a3')
+      wall(s - 9.5, s - 6.63, -14.15, 14.85, 1.46, '#fff', 'flag')
+    }
+  }
   for (const [s, r] of [
     [376, -1],
     [525, -1],
@@ -547,26 +884,340 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
   ])
     for (let j = -2; j <= 2; j++) stand(s + j * 20, r, 8)
   sector = 11
-  // Crenellated fortress, stone drums and slit windows follow the climb.
-  for (let s = 2570; s < 3040; s += 5) {
-    const d = road.width(s) + 2.72
-    const h = 9 + Math.sin(s / 40) * 1.05
-    block(s, d, -1.8, 5.59, 2.72, h + 1.8, '#fff', 'stone', 1, 2)
-    for (let j = -2; j <= 2; j += 2) block(s + j, d - 0.66, h - 0.35, 1.17, 1.44, 1.43, '#cdb58f')
-    if (s % 10 === 0) wall(s - 0.16, s + 0.16, d - 1.4, h - 3, 1.52, '#4a3f33')
+  for (let i = 0; i < 11; i++) {
+    const x = 2717.5 + i * 1.07
+    flat(x, x + 0.59, -3.1, 3.14, 0.018, '#63746c')
+    flat(x, x + 0.54, -3.17, -2.92, 0.024, '#dddace')
+    flat(x, x + 0.54, 2.92, 3.17, 0.024, '#dddace')
   }
-  for (const s of [2617, 2678, 2729, 2804, 2897, 2986]) {
-    const p = q(s, road.width(s) + 8, -1.76)
-    const radius = 6.12
-    for (let j = 0; j < 24; j++) {
-      const a = (j * Math.PI) / 12,
-        b = ((j + 1) * Math.PI) / 12
-      const v = side(p, radius, a),
-        w = side(p, radius, b)
-      quad('stone', v, w, plus(w, 15), plus(v, 15), '#e6d6bf', 0.41, 3)
-      if (j % 2) box(plus(v, 14.92), a, 1.2, 1.36, 1.48, '#cfb58d')
+  // Each merlon has a curved crown with slightly uneven limestone courses.
+  function merlon(p: Point, a: number, half: number, depth: number) {
+    const point = (u: number, x: number, base: boolean) =>
+      plus(forward(side(p, x, a), u * half, a), base ? 0 : 0.53 + 0.66 * Math.sqrt(Math.max(0, 1 - u * u)))
+    for (let i = 0; i < 8; i++) {
+      const u0 = Math.cos((i * Math.PI) / 8),
+        u1 = Math.cos(((i + 1) * Math.PI) / 8)
+      for (const x of [-depth, depth])
+        quad(
+          'stone',
+          point(u0, x, true),
+          point(u1, x, true),
+          point(u1, x, false),
+          point(u0, x, false),
+          '#fff4e8',
+          0.037,
+          0.227
+        )
+      quad(
+        'stone',
+        point(u0, -depth, false),
+        point(u1, -depth, false),
+        point(u1, depth, false),
+        point(u0, depth, false),
+        '#fffbef',
+        0.039,
+        0.16
+      )
+    }
+    for (const u of [-1, 1])
+      quad(
+        'stone',
+        point(u, -depth, true),
+        point(u, depth, true),
+        point(u, depth, false),
+        point(u, -depth, false),
+        '#f5e5d3',
+        0.18,
+        0.082
+      )
+  }
+  const gate = 2724
+  // A through arch with a deep vaulted reveal and separate voussoirs.
+  const archPoint = (theta: number, r: number, x: number) => {
+    const k = gate + r * Math.cos(theta)
+    const p = q(k, road.width(k) + 1.33 + x)
+    p.y = q(gate).y + 2.71 + r * 1.2 * Math.sin(theta)
+    return p
+  }
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 24,
+      b = ((i + 1) * Math.PI) / 24
+    for (const x of [0, 2.85]) {
+      const top = (t: number) => {
+        const k = gate + 2 * Math.cos(t)
+        return q(k, road.width(k) + 1.33 + x, 9 + 1.05 * Math.sin(k / 40))
+      }
+      quad('stone', archPoint(a, 2, x), archPoint(b, 2, x), top(b), top(a), '#fff2df', 0.053, 0.76)
+    }
+    quad(
+      'stone',
+      archPoint(a, 2, 0),
+      archPoint(b, 2, 0),
+      archPoint(b, 2, 2.85),
+      archPoint(a, 2, 2.85),
+      '#826345',
+      0.055,
+      0.5
+    )
+    quad(
+      'stone',
+      archPoint(a, 1.93, -0.088),
+      archPoint(b, 1.93, -0.088),
+      archPoint(b, 2.34, -0.088),
+      archPoint(a, 2.34, -0.088),
+      i % 3 ? '#d9bf99' : '#ecd1ab',
+      0.065,
+      0.095
+    )
+  }
+  for (const x of [-2, 2]) {
+    const k = gate + x
+    block(k, road.width(k) + 2.75, -0.58, 0.18, 3, 3.41, '#a4845e', 'stone', 0.044, 0.52)
+    block(k, road.width(k) + 1.22, -0.58, 0.36, 0.33, 3.33, '#efd5b1', 'stone', 0.07, 0.55)
+  }
+  for (let j = -3; j <= 3; j++) {
+    const s = gate + j * 0.71
+    const x = road.width(s) + 1.32
+    for (let k = 0; k < 5; k++)
+      block(
+        s,
+        x - k * 0.052,
+        6 + k * 0.224,
+        0.27 + 0.033 * k,
+        0.35 + 0.074 * k,
+        0.215,
+        '#dabf9b',
+        'stone',
+        0.065,
+        0.05
+      )
+  }
+  block(gate, road.width(gate) + 1.15, 7.12, 5.29, 0.95, 0.25, '#bda282', 'stone', 0.93, 0.05)
+  block(gate, road.width(gate) + 1.07, 7.36, 5.48, 1.02, 0.13, '#ecd1a7')
+  for (const [s, noEntry] of [
+    [2718, true],
+    [2720, false],
+    [2730, true],
+  ] as const) {
+    const d = road.width(s) + 0.65
+    block(s, d + 0.081, 0.1, 0.062, 0.065, 2.72, '#8f9598')
+    for (const [r, x, clr] of [
+      [0.34, 0, '#e7ded0'],
+      [0.314, -0.014, '#b82527'],
+      ...(noEntry ? [] : [[0.253, -0.026, '#193d78']]),
+    ] as [number, number, string][]) {
+      const pt = (t: number) => q(s + r * Math.cos(t), d + x, 2.99 + r * Math.sin(t))
+      for (let i = 0; i < 24; i++)
+        quad(
+          'solid',
+          pt((i * Math.PI) / 12),
+          pt(((i + 1) * Math.PI) / 12),
+          q(s, d + x, 2.99),
+          q(s, d + x, 2.99),
+          clr
+        )
+    }
+    if (noEntry) block(s, d - 0.037, 2.924, 0.484, 0.031, 0.114, '#fbf4ea')
+    else
+      for (const k of [-1, 1])
+        girder(
+          q(s - 0.19, d - 0.054, 2.99 + k * 0.19),
+          q(s + 0.19, d - 0.054, 2.99 - k * 0.19),
+          0.027,
+          '#c32229'
+        )
+  }
+  // Marshals beside the gate. Build their silhouettes into the local draw batch.
+  for (const [s, colour] of [
+    [2716.5, '#e66024'],
+    [2725.1, '#24558b'],
+    [2728.6, '#ea6928'],
+  ] as const) {
+    const d = road.width(s) + 0.79,
+      a = orient(s),
+      base = q(s, d, 0.055)
+    const profile = (rings: [number, number, number][], ink: string) => {
+      const at = (i: number, b: number) => {
+        const [rx, rz, h] = rings[i]
+        const t = (Math.PI * b) / 5
+        return plus(forward(side(base, rx * Math.sin(t), a), rz * Math.cos(t), a), h)
+      }
+      for (let i = 1; i < rings.length; i++)
+        for (let b = 0; b < 10; b++)
+          quad('solid', at(i - 1, b), at(i - 1, b + 1), at(i, b + 1), at(i, b), ink)
+    }
+    profile(
+      [
+        [0.14, 0.2, 0.83],
+        [0.15, 0.18, 1.12],
+        [0.147, 0.236, 1.42],
+        [0.11, 0.16, 1.48],
+      ],
+      colour
+    )
+    profile(
+      [
+        [0.15, 0.218, 1.25],
+        [0.152, 0.22, 1.29],
+      ],
+      '#e4d1ad'
+    )
+    profile(
+      [
+        [0.07, 0.066, 1.45],
+        [0.117, 0.094, 1.55],
+        [0.112, 0.089, 1.655],
+        [0.07, 0.061, 1.716],
+      ],
+      '#b77757'
+    )
+    profile(
+      [
+        [0.125, 0.105, 1.623],
+        [0.12, 0.105, 1.705],
+        [0.09, 0.085, 1.74],
+        [0.001, 0.001, 1.756],
+      ],
+      '#192333'
+    )
+    for (const side of [-1, 1]) {
+      girder(q(s + 0.215 * side, d, 1.45), q(s + 0.241 * side, d - 0.13, 1.14), 0.085, colour)
+      girder(q(s + 0.241 * side, d - 0.13, 1.14), q(s + 0.127 * side, d - 0.36, 1.21), 0.066, colour)
+    }
+    block(s, d - 0.13, 1.619, 0.18, 0.128, 0.021, '#161f26')
+    block(s, d - 0.104, 1.585, 0.162, 0.035, 0.036, '#22232b')
+  }
+  // The curtain wall follows the hill. Each course uses the same vertical
+  // spacing all the way round the towers, with a flared foot and a projecting crown.
+  for (let s = 2570; s < 3040; s += 2) {
+    const d = road.width(s) + 1.33,
+      e = road.width(s + 2) + 1.33
+    const h = 9 + 1.05 * Math.sin(s / 40),
+      z = 9 + 1.05 * Math.sin((s + 2) / 40)
+    const band = (a: number, b: number, y: number, t: number, col: string, mat = 'stone') => {
+      quad(
+        mat,
+        q(s, d + a, h + y),
+        q(s + 2, e + a, z + y),
+        q(s + 2, e + b, z + t),
+        q(s, d + b, h + t),
+        col,
+        0.32,
+        Math.abs(y - t) / 6
+      )
+    }
+    if (s < gate - 2 || s >= gate + 2) {
+      band(-0.43, 0, -11, -6.9, '#c5b6a9')
+      band(0, 0, -6.9, 0, '#fff3e6')
+      band(2.85, 2.85, -11, 0, '#d0c3b2')
+    }
+    band(-0.05, -0.18, -1.15, -1, '#b79d7b', 'solid')
+    band(-0.18, -0.18, -1, -0.78, '#f5ebda')
+    band(-0.08, -0.08, -0.78, 0, '#e0cdb3')
+    band(-0.08, 2.85, 0, 0, '#beaa90', 'solid')
+    merlon(q(s + 1, d + 0.53, h - 0.09), orient(s + 1), 0.625, 0.535)
+    if (Math.abs(s - gate) > 3) {
+      block(s + 0.96, d - 0.099, h - 1.27, 0.59, 0.085, 0.55, '#67513e')
+      block(s + 0.96, d - 0.161, h - 1.23, 0.49, 0.06, 0.46, '#32261c')
+      block(s + 0.96, d - 0.161, h - 1.28, 0.58, 0.085, 0.06, '#d7ba92')
+    }
+    if (s % 8 === 0 && Math.abs(s - gate) > 4) {
+      const u = d - 0.11
+      block(s + 1, u, h - 4, 0.49, 0.19, 1.58, '#a08d74')
+      block(s + 1, u - 0.115, h - 3.9, 0.19, 0.071, 1.37, '#392d20')
+      block(s + 1, u - 0.12, h - 4, 0.62, 0.27, 0.14, '#c9b494')
     }
   }
+  for (const s of [2617, 2678, 2711, 2738, 2799, 2897, 2986]) {
+    const p = q(s, road.width(s) + (s === 2799 ? 6.83 : 7.45), -1.76)
+    const height = 14.58 + Math.sin(s / 65) * 0.82
+    if (s === 2738 || s === 2799) {
+      box(plus(p, height - 1.2), 0, 0.078, 5.63, 0.078, '#82786e')
+      for (let j = 0; j < 14; j++) {
+        const pt = (t: number, h: number) =>
+          plus(
+            forward(side(p, Math.sin(t * 0.67) * 0.17, 0.8), t * 0.18, 0.8),
+            height + 4.17 + h - 0.028 * t
+          )
+        quad('flag', pt(j, -1.195), pt(j + 1, -1.195), pt(j + 1, 0), pt(j, 0), '#fff', 1 / 14, 1)
+        const uv = cells.get('flag|' + sector)!.uv
+        for (let ix = uv.length - 8; ix < uv.length; ix += 2) uv[ix] += j / 14
+      }
+    }
+    const count = 48
+    for (let j = 0; j < count; j++) {
+      const a = (j * 2 * Math.PI) / count,
+        b = ((j + 1) * 2 * Math.PI) / count
+      const ring = (r: number, y: number, r2: number, h: number, col: string, mat = 'stone') =>
+        quad(
+          mat,
+          plus(side(p, r, a), y),
+          plus(side(p, r, b), y),
+          plus(side(p, r2, b), h),
+          plus(side(p, r2, a), h),
+          col,
+          0.13,
+          Math.abs(h - y) / 6
+        )
+      ring(6.53, 0, 5.91, 4.6, '#c2b8aa')
+      ring(5.91, 4.6, 5.91, height - 0.88, '#fcf6ec')
+      ring(5.91, height - 0.88, 6.22, height - 0.46, '#ac9680', 'solid')
+      ring(6.22, height - 0.46, 6.22, height, '#eee2ce')
+      ring(6.22, height, 4.98, height, '#ccb797', 'solid')
+      ring(4.98, height, 4.98, height - 1.2, '#a6957f')
+      ring(4.98, height - 1.2, 0.001, height - 1.2, '#8d765a', 'solid')
+      if (j % 3 === 0) {
+        merlon(plus(side(p, 5.63, a), height - 0.026), a, 0.788, 0.563)
+      }
+      if (j % 4 === 0) {
+        box(plus(side(p, 5.92, a), height - 4.85), a, 0.136, 1.87, 0.48, '#86735f')
+        box(plus(side(p, 6.0, a), height - 4.69), a, 0.06, 1.55, 0.18, '#242120')
+        box(plus(side(p, 6.0, a), height - 4.85), a, 0.26, 0.11, 0.59, '#c6b292')
+      }
+      if (j % 2 === 0) box(plus(side(p, 5.97, a), height - 1.45), a, 0.37, 0.82, 0.48, '#b7a486')
+    }
+  }
+  // Hipped metal and tile roofs, chimney pots, flashings and service skylights.
+  function roof(p: Point, a: number, w: number, l: number, shade: string) {
+    const high = 1.54 + detail() * 1.84
+    const corner = (x: number, z: number, h = 0) => plus(forward(side(p, x, a), z, a), h)
+    const x = w * 0.51,
+      z = l * 0.51
+    const ridge = z * 0.53
+    for (const k of [-1, 1]) {
+      quad(
+        'roof',
+        corner(k * x, -z),
+        corner(k * x, z),
+        corner(0, ridge, high),
+        corner(0, -ridge, high),
+        shade,
+        2,
+        1
+      )
+      quad(
+        'roof',
+        corner(-x, k * z),
+        corner(x, k * z),
+        corner(0.001, k * ridge, high),
+        corner(-0.001, k * ridge, high),
+        shade,
+        1,
+        1
+      )
+      const base = corner(0.24 * w, k * l * 0.28, high * 0.47)
+      box(base, a, 1, 1.87, 1.43, '#b49f84')
+      box(plus(base, 1.85), a, 1.21, 0.15, 1.64, '#695348')
+      box(plus(base, 2), a, 0.77, 0.05, 1.23, '#373534')
+    }
+    box(corner(0, 0, high - 0.03), a, 0.26, 0.14, ridge * 2 + 0.14, '#756559')
+    for (const k of [-1, 0, 1]) {
+      box(corner(-0.33 * w, l * 0.173 * k, high * 0.25), a, 2, 1, 1.72, '#bcaa92')
+      box(corner(-0.33 * w, l * 0.173 * k, high * 0.25 + 1), a, 2.3, 0.18, 1.95, '#65574c')
+      box(corner(-0.43 * w, l * 0.173 * k, high * 0.25 + 0.24), a, 0.06, 0.63, 1.19, '#2e414a')
+    }
+  }
+  const roofs = ['#b27756', '#7c7880', '#9e6146', '#b5a191', '#736e60', '#907867', '#848c86']
   // Stone garden behind the fortress. Keep alleys between groups of roofs.
   for (let j = 0; j < 62; j++) {
     const s = 2565 + j * 7.5,
@@ -574,12 +1225,9 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
     const p = q(s, 23 + rnd() * 18, -2.2)
     if (!clear(p, 20)) continue
     const h = 8 + rnd() * 9
-    box(p, a, 14, 2.7, 12, '#879757')
-    for (let k = 0; k < 3; k++) {
-      const l = side(p, h * 0.4, a + 1.04 * k),
-        r = side(p, -h * 0.4, a + 1.04 * k)
-      quad('foliage', l, r, plus(r, h), plus(l, h))
-    }
+    const bed = detail() > 0.4 ? '#767d56' : '#828258'
+    box(p, a, 7.8 + detail() * 2.6, 2.06, 8.7, bed)
+    plantTree(plus(p, 2.02), h - 1.15, a + detail() * Math.PI)
   }
   for (let s = 2550; s < 3200; s += 21) {
     const a = orient(s)
@@ -587,10 +1235,38 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
       const p = q(s, 49 + j * 23, -6)
       if (!clear(p, 22)) continue
       const h = 16 + rnd() * 9
-      box(p, a, 16, h, 19, '#f2e2c7', 'face2')
+      box(p, a, 16, h, 19, '#ffedd1', 'face' + Math.floor(detail() * 3))
       box(plus(p, h), a, 16.6, 0.73, 19.6, '#cdaf8a')
-      box(plus(p, h + 0.72), a, 13, 2, 15, j % 2 ? '#a7694f' : '#917357')
+      roof(plus(p, h + 0.73), a, 16, 19, roofs[Math.floor(detail() * roofs.length)])
     }
+  }
+  // Closely spaced apartment blocks on the outside of the castle climb.
+  for (let j = 0; j < 5; j++) {
+    const s = 2747 + j * 17
+    const p = q(s, -15.9, -4.3),
+      a = orient(s)
+    if (!clear(p, 14.8)) continue
+    const H = 20 + (j % 3) * 2.15
+    const tint = ['#fff8ed', '#eed7c2', '#f6e6d0', '#fff4ea', '#e1dacb'][j]
+    box(p, a, 16, H, 17.6, tint, 'face' + (j % 3), 1, 1)
+    const face = side(p, 8.18, a)
+    for (const y of [4.5, 8.3, 12.58, H - 1, H]) box(plus(face, y), a, 0.66, 0.28, 17.82, '#f2debf')
+    for (const z of [-8.24, -5.81, 5.81, 8.24]) {
+      box(forward(face, z, a), a, 0.47, H, 0.46, '#eddbbd')
+      box(plus(forward(face, z, a), H - 0.68), a, 0.82, 0.54, 0.8, '#f9ebd7')
+    }
+    for (let i = 0; i < 3; i++) {
+      const f = plus(forward(face, i === 1 ? 3.15 : -2.33, a), 8.16 + 4 * i)
+      box(f, a, 2, 0.24, 4.29, '#d7b894')
+      box(plus(side(f, 1, a), 1.32), a, 0.075, 0.063, 4.25, '#292524')
+      for (let n = -8; n <= 8; n++)
+        box(plus(side(forward(f, n * 0.249, a), 1, a), 0.24), a, 0.044, 1.11, 0.044, '#3f3535')
+      const ac = plus(forward(face, 5.22, a), 6.13 + 4 * i)
+      box(ac, a, 0.64, 0.65, 0.9, '#dccdba')
+      for (let n = 0; n < 6; n++)
+        box(plus(side(ac, 0.33, a), 0.08 + n * 0.085), a, 0.02, 0.035, 0.73, '#6b665d')
+    }
+    roof(plus(p, H + 0.1), a, 16, 17.7, '#907464')
   }
   // Facades with recessed storeys, balconies, cornices and rooftop services.
   for (let s = 0; s < L; s += 26) {
@@ -601,6 +1277,7 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
         s > 5690 ||
         (s < 540 && r === 1) ||
         (s > 2530 && s < 3040 && r === 1) ||
+        (s > 2732 && s < 2831 && r === -1) ||
         (r < 0 && s > 4110) ||
         (s > 5080 && r === 1 && s < 5300)
       )
@@ -626,6 +1303,35 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
         }
         for (const j of [-0.48, 0.48])
           box(forward(side(base, -r * w * 0.5, a), l * j, a), a, 0.97, h, 0.88, '#ebe1ce')
+      }
+      if (old) {
+        roof(plus(base, h + 0.43), a, w, l, roofs[Math.floor(detail() * roofs.length)])
+        const front = side(base, (-r * w) / 2, a)
+        for (let j = 0; j <= 6; j++) {
+          const f = forward(front, l * (j / 6 - 0.5), a)
+          box(plus(f, 3), a, 0.53, h - 3, 0.47, '#e4cfac')
+          for (const y of [5.56, h - 1.37]) {
+            box(plus(f, y), a, 0.86, 0.41, 0.77, '#c4ac8e')
+            box(plus(f, y + 0.4), a, 0.98, 0.15, 0.97, '#eadabd')
+          }
+        }
+        for (let j = -1; j <= 1; j++) {
+          const f = side(forward(front, (j * l) / 3, a), -r * 1.04, a)
+          for (let y = 8.95; y < h - 2; y += 4.25) {
+            box(plus(f, y), a, 1.36, 0.28, l * 0.245, '#cca982')
+            box(plus(side(f, -r * 0.66, a), y + 1.16), a, 0.08, 0.084, l * 0.24, '#413630')
+            for (let b = -7; b <= 7; b++)
+              box(
+                plus(forward(side(f, -r * 0.66, a), b * l * 0.016, a), y + 0.28),
+                a,
+                0.041,
+                0.93,
+                0.045,
+                '#493a31'
+              )
+          }
+        }
+        continue
       }
       box(plus(base, h + 0.29), a, w * 0.75, 1.84, l * 0.71, '#adaaa3')
       box(plus(base, h + 2.11), a, w * 0.46, 1.18, l * 0.32, '#a59c8c')
@@ -655,26 +1361,20 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
   for (let s = 0; s < L; s += 9) {
     sector = 37 + Math.floor(s / 650)
     for (const r of [-1, 1]) {
-      if (s < 276 || s > 5720 || (s < 535 && r === 1) || (s > 2530 && s < 2990 && r === 1) || rnd() > 0.72)
+      if (
+        (s > 2732 && s < 2831) ||
+        s < 276 ||
+        s > 5720 ||
+        (s < 535 && r === 1) ||
+        (s > 2530 && s < 2990 && r === 1) ||
+        rnd() > 0.72
+      )
         continue
       const p = q(s, r * (road.width(s) + 3 + rnd() * 5), -0.46)
       if (!clear(p, 9.8)) continue
       const a = rnd() * Math.PI,
         h = 6 + rnd() * 7
-      box(p, a, 0.46, h * 0.74, 0.49, '#5a4a37')
-      for (let j = 0; j < 3; j++) {
-        const angle = a + j * 1.047
-        const l = side(p, h * 0.46, angle),
-          b = side(p, -h * 0.46, angle)
-        quad(
-          'foliage',
-          plus(l, h * 0.25),
-          plus(b, h * 0.25),
-          plus(b, h * 1.23),
-          plus(l, h * 1.23),
-          j === 0 ? '#d4dbb6' : '#fff'
-        )
-      }
+      plantTree(p, h * 1.15, a)
     }
   }
   landmarks.position.copy(q(0))
@@ -687,6 +1387,7 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
     }
   })
   scene.add(landmarks)
+  useSurfaces(dictionary)
   const meshes: T.Mesh[] = []
   for (const [k, b] of cells) {
     const [name, id] = k.split('|')

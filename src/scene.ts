@@ -1,5 +1,6 @@
+import { loadSurfaces } from './surfaces'
 import * as T from 'three'
-import { replacements } from './overrides'
+import { type TeamCar, loadCars } from './fleet'
 import { paddock } from './paddock'
 import { city } from './city'
 import { Car, model } from './cars'
@@ -32,8 +33,9 @@ export class World {
   renderer: T.WebGLRenderer
   camera = new T.PerspectiveCamera(46, 1, 0.07, 3650)
   scene = new T.Scene()
-  sun = new T.DirectionalLight(0xffedcf, 2.32)
-  cars: Car[] = []
+  sun = new T.DirectionalLight(0xffefdc, 3.04)
+  cars: (Car | TeamCar)[] = []
+  invalidate = () => {}
   mechanics!: ReturnType<typeof paddock>
   sceneData!: ReturnType<typeof city>
   mode: CameraMode = 'chase'
@@ -47,7 +49,9 @@ export class World {
   shadows = true
   mini = false
   private miniCam = new T.PerspectiveCamera(52, 2.2, 0.047, 800)
-  private lastShadow = new T.Vector3(Infinity, 0, 0)
+  private sunVector = new T.Vector3()
+  private afternoon = new T.Color(0xfff0dd)
+  private late = new T.Color(0xffddb7)
   constructor(
     public road: Road,
     public race: Race,
@@ -62,31 +66,38 @@ export class World {
     }))
     r.setClearColor(0xd3e6f3)
     r.shadowMap.enabled = true
-    r.shadowMap.type = T.PCFShadowMap
+    r.shadowMap.type = T.PCFSoftShadowMap
     r.shadowMap.autoUpdate = false
     const sun = this.sun
     sun.castShadow = true
     sun.shadow.mapSize.set(2048, 2048)
-    Object.assign(sun.shadow.camera, { left: -56, right: 56, top: 56, bottom: -56, near: 4, far: 380 })
+    Object.assign(sun.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 40, far: 248 })
     sun.shadow.camera.updateProjectionMatrix()
-    sun.shadow.bias = -0.00015
-    sun.shadow.normalBias = 0.035
+    sun.shadow.bias = -0.000065
+    sun.shadow.normalBias = 0.014
     sun.shadow.radius = 2
-    this.scene.add(new T.HemisphereLight(0xe2efff, 0xe7c698, 1.55), sun, sun.target)
+    this.scene.add(new T.HemisphereLight(0xd0e1ff, 0xf6dbbc, 1.29), sun, sun.target)
     this.scene.environment = environment()
-    this.scene.environmentIntensity = 0.53
+    this.scene.environmentIntensity = 0.47
     this.resize()
   }
   async init(progress: (p: number, s: string) => void) {
-    const [focus, other, env, custom] = await Promise.all([
-      model('formula'),
-      model('field'),
+    const [env, cars] = await Promise.all([
       model('boulevard'),
-      replacements(this.race.drivers),
+      loadCars(this.race.drivers, () => this.invalidate()),
+      loadSurfaces(),
     ])
-    progress(55, '组装赛车与车手装备')
-    await new Promise((res) => setTimeout(res, 20))
-    this.cars = this.race.drivers.map((d, i) => new Car(d, focus, other, custom[i]))
+    progress(56, '装配车队涂装和车手头盔')
+    this.cars = cars
+    const number = Number(new URLSearchParams(location.search).get('driver'))
+    const focus =
+      cars[
+        Math.max(
+          0,
+          this.race.drivers.findIndex((d) => d.n === number)
+        )
+      ]
+    if (!(focus instanceof Car)) await focus.prepare()
     for (const car of this.cars) this.scene.add(car.root)
     progress(70, '布置街道、看台和维修区')
     await new Promise((res) => setTimeout(res, 20))
@@ -106,7 +117,7 @@ export class World {
     this.scale = level === 'low' ? 0.65 : level === 'high' ? 1.15 : 1
     this.shadows = level !== 'low'
     this.renderer.shadowMap.enabled = this.shadows
-    this.lastShadow.x = Infinity
+
     this.resize()
   }
   pose(row: State, t: number, mode: CameraMode, opening: boolean, cam = this.camera) {
@@ -129,27 +140,40 @@ export class World {
       aim = local(0, 0.55, 0.21)
       fov = 30
     } else if (['cockpit', 'visor', 'tcam', 'nose', 'rear'].includes(mode)) {
-      const rear = mode === 'rear'
-      const [h, z, angle] = (
-        {
-          cockpit: [0.866, -0.022, 65],
-          visor: [0.847, 0.037, 76],
-          tcam: [1.142, -0.311, 57],
-          nose: [0.474, 2.137, 67],
-          rear: [1.108, -0.654, 58],
-        } as Record<string, number[]>
-      )[mode]
-      eye = local(0, h, z)
-      const bump = (Math.sin(t * 38 + s * 0.2) * 0.0015 * row.speed) / 300
-      eye.y += bump
-      aim = local(
-        10 * Math.sin(this.look),
-        h + (mode === 'tcam' ? -1.87 : rear ? -0.92 : -1.08),
-        z + (rear ? -10 : 10) * Math.cos(this.look)
-      )
-      fov = angle
-      near = 0.028
-      cam.up.copy(above)
+      const car = this.cars?.[row.driver.grid - 1]
+      const lens = car && !(car instanceof Car) ? car.anchors?.[mode] : undefined
+      if (lens) {
+        const { p } = lens
+        const yaw = lens.yaw + this.look
+        const bump = (Math.sin(t * 38 + s * 0.2) * 0.0015 * row.speed) / 300
+        eye = local(p.x, p.y + bump, p.z)
+        aim = local(p.x + Math.sin(yaw), p.y + bump + Math.tan(lens.pitch), p.z + Math.cos(yaw))
+        fov = lens.fov
+        near = mode === 'tcam' ? 0.12 : 0.027
+        cam.up.copy(above)
+      } else {
+        const rear = mode === 'rear'
+        const [h, z, angle] = (
+          {
+            cockpit: [0.866, -0.022, 65],
+            visor: [0.847, 0.037, 76],
+            tcam: [1.142, -0.311, 57],
+            nose: [0.474, 2.137, 67],
+            rear: [1.108, -0.654, 58],
+          } as Record<string, number[]>
+        )[mode]
+        eye = local(0, h, z)
+        const bump = (Math.sin(t * 38 + s * 0.2) * 0.0015 * row.speed) / 300
+        eye.y += bump
+        aim = local(
+          10 * Math.sin(this.look),
+          h + (mode === 'tcam' ? -1.87 : rear ? -0.92 : -1.08),
+          z + (rear ? -10 : 10) * Math.cos(this.look)
+        )
+        fov = angle
+        near = 0.028
+        cam.up.copy(above)
+      }
     } else if (mode === 'chase') {
       const back = 7.12 * this.zoom,
         delta = clamp(1.43, -road.width(s - back) - d + 1, road.width(s - back) - d - 1)
@@ -193,6 +217,14 @@ export class World {
         )
         fov = row.pit ? 31 : 28
       }
+      // Outside kerb lens for the brief pan across the Old City gate.
+      if (k > 2702 && k < 2727.8) {
+        eye = road.at(2731, -road.width(2731) + 0.49, 1.31)
+        const dist = eye.distanceTo(row.pos)
+        aim = local(0.29, 1.47, 0.22)
+        fov = clamp(T.MathUtils.radToDeg(2 * Math.atan(3.25 / dist)), 12, 63)
+        near = 0.19
+      }
     } else if (mode === 'heli') {
       const straight = k < 211 || k > 5560
       if (straight) {
@@ -205,8 +237,12 @@ export class World {
         // Steeper than the grandstand or the tallest street facade.
         const castle = k > 2680 && k < 3100
         eye = castle
-          ? road.at(s - 40, d - 25, 46 * this.zoom)
-          : road.at(s - 20 * this.zoom, d - 11 * this.zoom, 65 * this.zoom)
+          ? road.at(s - 31 * this.zoom, d - 11 * this.zoom, 56 * this.zoom)
+          : road.at(
+              s - 20 * this.zoom * T.MathUtils.smoothstep(Math.abs(k - 4020), 1, 47),
+              d - 11 * this.zoom,
+              65 * this.zoom
+            )
         aim = road.at(s + (castle ? 12 : 7), d + 3, 0.2)
         fov = 43
       }
@@ -257,10 +293,29 @@ export class World {
     const map = mode === 'map'
     this.sceneData.update(cam.position, map)
     this.mechanics(t, cam.position)
-    if (this.lastShadow.distanceTo(row.pos) > 20 || this.frame === 0) {
-      this.sun.target.position.copy(row.pos)
-      this.sun.position.copy(row.pos).add(new T.Vector3(-86, 139, 84))
-      this.lastShadow.copy(row.pos)
+    // Solar position at Baku, 26 Sep 2026. Track axes east, up, south.
+    // Start at 11:03:51 UTC. Declination and equation of time fixed for the day.
+    const hour = T.MathUtils.degToRad(37.97 + t / 240),
+      lat = T.MathUtils.degToRad(40.37)
+    const decl = T.MathUtils.degToRad(-1.34),
+      cosH = Math.cos(hour) * Math.cos(decl)
+    const evening = clamp(t / 5882.143, 0, 1)
+    this.sunVector.set(
+      -Math.sin(hour) * Math.cos(decl),
+      Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * cosH,
+      Math.sin(lat) * cosH - Math.cos(lat) * Math.sin(decl)
+    )
+    this.sun.target.position.copy(row.pos)
+    this.sun.position.copy(row.pos).addScaledVector(this.sunVector, 145)
+    this.sun.color.copy(this.afternoon).lerp(this.late, evening)
+    this.sun.intensity = 3.47 - 0.49 * evening
+    if (this.shadows && !map) {
+      const span = mode === 'heli' ? 111 : mode === 'tv' ? 68 : 36
+      const camera = this.sun.shadow.camera
+      if (camera.right !== span) {
+        Object.assign(camera, { left: -span, right: span, top: span, bottom: -span })
+        camera.updateProjectionMatrix()
+      }
       renderer.shadowMap.needsUpdate = true
     }
     for (const [i, c] of this.cars.entries()) c.update(rows[i], cam.position, i === id, mode, t)
@@ -271,15 +326,17 @@ export class World {
       const rect = document.getElementById('pip')!.getBoundingClientRect()
       this.pose(row, t, 'tcam', false, this.miniCam)
       const target = this.cars[id],
-        en = target.cam?.visible
-      if (target.cam) target.cam.visible = false
+        en = target instanceof Car ? target.cam?.visible : false
+      if (!(target instanceof Car)) target.pip(true)
+      else if (target.cam) target.cam.visible = false
       renderer.setScissorTest(true)
       renderer.setViewport(rect.left, innerHeight - rect.bottom, rect.width, rect.height)
       renderer.setScissor(rect.left, innerHeight - rect.bottom, rect.width, rect.height)
       renderer.render(this.scene, this.miniCam)
       renderer.setScissorTest(false)
       renderer.setViewport(0, 0, innerWidth, innerHeight)
-      if (target.cam) target.cam.visible = !!en
+      if (!(target instanceof Car)) target.pip(mode === 'tcam')
+      else if (target.cam) target.cam.visible = !!en
     }
     this.frame++
   }

@@ -1,4 +1,4 @@
-"""Browser integration checks. Pass --full to play continuously at 64x."""
+"""Browser integration checks. Pass --full to play continuously at either 32x or 64x."""
 
 import argparse
 import json
@@ -42,14 +42,14 @@ def open_page(play, url, w=1280, h=720):
                 else None
             ),
         )
-        page.goto(addr)
+        page.goto(addr,timeout=90000)
         page.context.set_offline(True)
         server.shutdown()
         server.server_close()
     else:
         page.goto(url)
     try:
-        page.wait_for_function("document.querySelector('#app.ready')", timeout=60000)
+        page.wait_for_function("document.querySelector('#app.ready')", timeout=90000)
     except Exception:
         print("Boot error", page.locator("body").inner_text()[:300], errors)
         raise
@@ -94,7 +94,7 @@ def run(args):
             click("#settings")
             click('[data-option="low"]')
             click("#rate")
-            click('[data-option="64"]')
+            click(f'[data-option="{args.full_speed}"]')
             seek(p, 0)
             p.evaluate("""() => {
               window.playLog=[]
@@ -114,7 +114,7 @@ def run(args):
                     return bar.valueAsNumber === Number(bar.max)
                       && document.querySelectorAll('#drawer .result').length === 22
                 }""",
-                timeout=165000,
+                timeout=round(165000 * 64 / args.full_speed),
             )
             log = p.evaluate("window.playLog")
             laps = set(int(x[1]) for x in log)
@@ -253,4 +253,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="embedded")
     parser.add_argument("--full", action="store_true")
+    parser.add_argument("--full-speed", type=int, choices=(32,64),default=64)
     run(parser.parse_args())

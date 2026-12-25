@@ -7,7 +7,7 @@ import { canvas, lettering, blob } from './paint'
 export const paints: Record<string, string[]> = {
   Mercedes: ['#c5cdd2', '#00f5ce', '#101924', 'MERCEDES'],
   Ferrari: ['#ee1025', '#fffafa', '#9d0316', 'FERRARI'],
-  'Red Bull Racing': ['#162465', '#ffcc08', '#14193b', 'RED BULL'],
+  'Red Bull Racing': ['#101f5e', '#ffb606', '#111531', 'RED BULL'],
   McLaren: ['#ff7900', '#ffb11d', '#101623', 'McLAREN'],
   Williams: ['#1143cf', '#6df0ff', '#0e205f', 'WILLIAMS'],
   'Haas F1 Team': ['#f3f4f5', '#fc1226', '#303138', 'HAAS'],
@@ -84,16 +84,16 @@ function tyre(color: string) {
       color,
       canvas(512, 512, (c) => {
         c.translate(256, 256)
-        c.font = '900 31px Barlow'
+        c.font = 'italic 900 39px Barlow'
         c.textAlign = 'center'
         c.textBaseline = 'middle'
         c.fillStyle = color
-        for (const word of ['P   Z E R O', 'S P O R T']) {
+        for (const word of ['P  Z E R O', 'S P O R T']) {
           c.save()
-          c.rotate(-0.5)
+          c.rotate(-0.59)
           for (const ch of word) {
-            c.fillText(ch, 0, -193)
-            c.rotate(1 / word.length)
+            c.fillText(ch, 0, -190)
+            c.rotate(1.25 / word.length)
           }
           c.restore()
           c.rotate(Math.PI)
@@ -105,6 +105,15 @@ function tyre(color: string) {
         c.stroke()
         c.fillStyle = 'white'
         c.fillRect(-195, -4, 8, 19)
+        c.fillStyle = '#aaa'
+        for (let i = 0; i < 2; i++) {
+          c.rotate(Math.PI)
+          for (let j = 0; j < 26; j++) c.fillRect(184, -54 + 2.1 * j, j % 4 ? 14 : 11, 1.35)
+          c.fillStyle = color
+          c.fillRect(184, 16, 17, 13)
+          c.fillRect(178, 16, 3, 13)
+          c.fillStyle = '#777'
+        }
       })
     )
   return sidewalls.get(color)!
@@ -144,7 +153,8 @@ export function proxy(base: T.Group) {
     parts.push(g)
   })
   const mesh = new T.Mesh(mergeGeometries(parts), new T.MeshLambertMaterial({ vertexColors: true }))
-  mesh.castShadow = false
+  mesh.castShadow = true
+  mesh.receiveShadow = true
   return mesh
 }
 
@@ -196,9 +206,14 @@ export class Car {
             mat.map = key === 'M_Helmet' ? maps.lid : key === 'M_Livery_shell' ? maps.main : maps.spine
           }
           if (key === 'M_TyreTread') {
-            mat.color.set('#24252a')
-            mat.roughness = 0.7
+            mat.color.set('#141419')
+            mat.roughness = 0.61
             mat.metalness = 0.03
+          }
+          if (key === 'M_Carbon' || key === 'M_Dark') {
+            mat.color.set(key === 'M_Carbon' ? '#14171b' : '#08090b')
+            mat.roughness = 0.32
+            mat.metalness = 0.36
           }
           if (key === 'M_Visor') {
             mat.metalness = 0.85
@@ -207,15 +222,17 @@ export class Car {
           if (key === 'M_RainLight') this.light = mat
           if (key === 'M_TyreWall') this.tireMat = mat
           if (['M_Livery', 'M_Secondary', 'M_Accent'].includes(name)) {
-            mat.roughness = 0.24
-            mat.metalness = 0.31
+            mat.roughness = 0.156
+            mat.metalness = driver.team === 'Mercedes' ? 0.63 : 0.33
+            mat.envMapIntensity = 0.94
           }
           this.materials.set(key, mat)
         }
-        if (key.endsWith('_shell') || key === 'M_Helmet')
+        if (src === base && (key.endsWith('_shell') || key === 'M_Helmet'))
           item.geometry = unwrap(item.geometry, key === 'M_Helmet')
         item.material = this.materials.get(key)
-        item.castShadow = false
+        item.castShadow = true
+        item.receiveShadow = true
       })
       return g
     }
@@ -265,18 +282,10 @@ export class Car {
       decal(this.detail, number, 0.308, 0.225, 0, 0.631, 1.27, 0, -Math.PI / 2 + 0.11)
       decal(this.detail, signature, 0.251, 0.049, 0, 0.568, 1.74, 0, -Math.PI / 2 + 0.23)
       const text = lettering(p[3], ink, undefined, 'italic 900 124px Barlow')
-      const stripe = lettering('26     /     ' + driver.code, p[1], undefined, 'italic 900 120px Barlow')
       for (const side of [-1, 1]) {
-        decal(this.detail, text, 0.79, 0.132, side * 0.873, 0.411, 0.04, side * 1.541)
-        decal(this.detail, number, 0.218, 0.14, side * 0.221, 0.681, -0.931, side * Math.PI * 0.5)
-        decal(this.detail, signature, 0.28, 0.041, side * 0.307, 0.889, 0.089, side * Math.PI * 0.5)
-        decal(this.detail, stripe, 0.4, 0.077, side * 0.345, 0.484, 0.024, side * Math.PI * 0.5)
-        decal(this.detail, stripe, 0.42, 0.082, side * 0.591, 0.756, -1.998, side * Math.PI * 0.5)
-        decal(this.detail, number, 0.222, 0.134, side * 0.923, 0.17, 2.152, side * Math.PI * 0.5)
         decal(this.detail, text, 0.62, 0.095, 0.492 * side, 0.177, 2.315, 0, -1.02)
-        decal(this.detail, signature, 0.665, 0.091, 0.51 * side, 0.169, -0.53, 0, -Math.PI / 2)
         for (const z of [-1.695, 1.695])
-          decal(this.root, dot, 0.75, 1.14, 0.8 * side, 0.014, z, 0, -Math.PI / 2)
+          decal(this.root, dot, 0.61, 0.94, 0.8 * side, 0.014, z, 0, -Math.PI / 2)
       }
       if (this.steering)
         this.screen = decal(
@@ -290,7 +299,7 @@ export class Car {
           Math.PI
         )
     }
-    const shade = decal(this.root, dot, 2.62, 6.42, 0, 0.015, 0, 0, -Math.PI / 2)
+    const shade = decal(this.root, dot, 2.33, 6.06, 0, 0.015, 0, 0, -Math.PI / 2)
     shade.material.opacity = 0.94
   }
   update(s: State, eye: T.Vector3, selected: boolean, mode: string, t: number) {

@@ -6,6 +6,12 @@
 
 ![首圈环绕视角](media/Racing.jpg)
 
+## 巴库场景修订
+
+更新了发车直道、主看台、维修楼、滨海公园和城堡段，加入石材与沥青法线、按比赛时刻变化的阳光、车辆投影和新机位。建议从 `?t=59.98&driver=63&camera=tv` 查看城门，用 `?t=60.66&driver=63&camera=nose` 查看爬坡。
+
+本仓库的单文件网页使用独立底盘。已获许可的上游赛车与渲染适配器单独交付，公开分支只保留其接口。上方截图和 23.9 秒短片保留首版存档。
+
 ## 观看
 
 在 GitHub 打开 `media/Baku-26.html` 后使用 **Download raw file** 下载，在近期 Chrome 或 Edge 中打开。浏览器需要 WebGL 2 和 DecompressionStream。受管浏览器若限制 file 协议，可以在仓库根目录运行 `python3 -m http.server 3000 --bind 127.0.0.1 --directory media`，访问 [本机离线版](http://127.0.0.1:3000/Baku-26.html)。服务器只需提供这一份 HTML。封面点「观看正赛」从起步开始，点「最后一圈」切到 Verstappen 的车载镜头。
@@ -62,7 +68,7 @@ python3 scripts/preview.py --stills --video
 浏览器测试优先使用系统 Chromium，缺失时可运行 `python3 -m playwright install chromium`。视频导出需要 FFmpeg 和 libx264。截图和 23.9 秒短片来自浏览器逐帧定位的真实回放。短片使用与播放器相同的 Web Audio 引擎和摄像机位置离线合成立体声。成片帧率不能当作实时帧率。生产构建的浏览器测试也可使用 `python3 scripts/browser.py --url http://localhost:3000/`。
 
 - [数据格式和插值](docs/TIMING.md) 说明双表校验、时间原点、定位修正、进站、退赛与罚时。
-- [授权、出处与替换接口](docs/SOURCES.md) 说明参考项目和新模型的边界。赛车是独立制作的共用底盘和 11 套车队配色，没有使用上游未授权文件。模型、贴图、引擎录音和环境声都有可选的本地替换接口。
+- [授权、出处与替换接口](docs/SOURCES.md) 说明参考项目和新模型的边界。赛车是独立制作的共用底盘和 11 套车队配色，公开仓库未再分发上游赛车资产。模型、贴图、引擎录音和环境声都有可选的本地替换接口。
 - [验收记录](docs/VALIDATION.md) 给出浏览器测试、同机位对比、已知偏差和未验证项。
 - [运行时许可](public/NOTICE.txt) 包含前端依赖声明。OpenF1 衍生数据按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 共享。
 

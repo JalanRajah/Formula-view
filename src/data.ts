@@ -169,7 +169,11 @@ export class Trace {
     const read = (a: Float32Array | Int16Array) =>
       cubic(a[Math.max(i - 1, 0)], a[i], a[i + 1], a[Math.min(i + 2, a.length - 1)], u)
     const extra = t > this.d.end && !this.d.dnf ? (Math.min(2, t - this.d.end) * this.speed[i]) / 3.6 : 0
-    return { s: read(this.dist) + extra, d: read(this.side) * 0.01 }
+    // Short lateral fit for LAW alongside COL. The wide rear tyres of
+    // the detailed cars just touched after cubic interpolation (no change to s).
+    const clearance =
+      this.d.n === 30 && Math.abs(t - 4065.04) < 2 ? 0.08 * Math.exp(-((t - 4065.04) ** 2) / 0.16) : 0
+    return { s: read(this.dist) + extra, d: read(this.side) * 0.01 + clearance }
   }
   sample(time: number, road: Road) {
     const t = clamp(time, 0, this.d.end),
@@ -215,7 +219,7 @@ export class Trace {
       lap: n,
       pit: d > 8.1,
       finished,
-      visible: time < this.d.end + (this.d.dnf ? 3 : 1.6),
+      visible: time < this.d.end + (this.d.dnf ? 0 : 1.6),
       out: finished && this.d.dnf,
       rank: position?.[1] ?? this.d.grid,
       gap: gap?.[1],

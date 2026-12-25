@@ -218,6 +218,9 @@ async function start() {
     menu = '',
     drawer = '',
     large = false
+  world.invalidate = () => {
+    dirty = true
+  }
   let jump = true
   let lastT = 0,
     fpsStart = performance.now(),
@@ -565,7 +568,11 @@ async function start() {
         keyRows
           .map(([a, b]) => '<div class="line"><b>' + a + '</b><span>' + b + '</span></div>')
           .join('') +
-        '<h4>关于回放</h4><p>非官方、非商业的三维重建。定位来自 OpenF1，横向走线、事故位置、建筑和车身细节为近似值。声音根据转速实时合成。车手成绩以赛后分类为准。</p><p>计时与遥测改编自 <a href="https://openf1.org/" target="_blank" rel="noopener">OpenF1</a>，按 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 共享。经 FIA 逐圈表与 F1 官方成绩核对。交互参考 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>。</p>'
+        '<h4>关于回放</h4><p>非官方、非商业的三维重建。定位来自 OpenF1，横向走线、事故位置、建筑和车身细节为近似值。声音根据转速实时合成。车手成绩以赛后分类为准。</p><p>计时与遥测改编自 <a href="https://openf1.org/" target="_blank" rel="noopener">OpenF1</a>，按 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 共享。经 FIA 逐圈表与 F1 官方成绩核对。巴库环境独立重建。' +
+        (document.documentElement.dataset.carReady
+          ? '赛车、车手装备与部分渲染代码来自 osadavc 的 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>，经项目方确认获准使用。涂装基于拉斯维加斯版本，哈斯 31 号车贴和头盔为近似重绘'
+          : '本次载入独立制作的通用底盘，交互参考 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>') +
+        '。</p>'
     el.innerHTML =
       '<header><strong>' +
       title +
