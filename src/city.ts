@@ -337,7 +337,8 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
         }
         const f = r * w
         block(j, f, 1, 0.08, 0.102, 2.93, '#56606a')
-        if (j % 3 === 0 && m > 650 && m < 5710 && !turn && !(m > 2580 && m < 2950)) {
+        const median = r === 1 && ((m >= 2110 && m <= 2535) || (m >= 4660 && m <= 5090))
+        if (!median && j % 3 === 0 && m > 650 && m < 5710 && !turn && !(m > 2580 && m < 2950)) {
           block(j, f + r * 1.7, -0.5, 0.15, 0.16, 9, '#505862')
           block(j, f, 8.28, 0.13, 3.6, 0.17, '#69717a')
           block(j, f - r * 1.65, 8.12, 0.54, 0.96, 0.24, '#d0d2ce')
@@ -538,7 +539,7 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
     [525, -1],
     [1420, -1],
     [1790, -1],
-    [2430, 1],
+    [2430, -1],
     [3130, -1],
     [3935, 1],
     [4320, -1],
@@ -613,6 +614,8 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
       const kind = Math.floor(rnd() * (old ? 3 : 6)),
         w = old ? 18 : 25,
         l = 22 + rnd() * 4
+      // On tight bends even a clear centre can put the balcony over the road.
+      if (!clear(base, Math.hypot(w, l) / 2 + (old ? 7 : 8))) continue
       box(base, a, w, h, l, '#fff', 'face' + kind, 1, Math.max(1, h / 20))
       for (const j of [6, h - 0.83, h]) box(plus(base, j), a, w + 1.24, 0.43, l + 0.82, '#e0ceaf')
       if (kind <= 3) {

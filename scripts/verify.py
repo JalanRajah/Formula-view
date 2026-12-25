@@ -12,6 +12,16 @@ D = r["drivers"]
 track = np.array(json.loads((P / "data/track.json").read_text()))
 data = (P / "data/telemetry.bin").read_bytes()
 assert len(D) == 22 and len(track) == 6003 and len(r["order"]) == 52
+# Opposing legs occupy the same avenue between the old town and promenade.
+# Avoid placing the inner barrier of either carriageway inside the other.
+a, b = track[2100:2600], track[4500:5400]
+median = (
+    np.linalg.norm(a[:, None, :2] - b[None, :, :2], axis=2)
+    - a[:, 3, None]
+    - b[None, :, 3]
+)
+print("Minimum separation of opposing carriageways", round(float(median.min()), 3), "m")
+assert median.min() > 0.25
 assert sum(d["dnf"] for d in D) == 7
 assert sum(p["lap"] == 36 for d in D for p in d["pits"]) == 16
 assert len(r["sc"]) == 2

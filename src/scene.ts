@@ -202,8 +202,12 @@ export class World {
         aim = road.at(s + 3, d + 18 * this.zoom, 0.2)
         fov = 60
       } else {
-        eye = road.at(s - 40, d - 25, 46 * this.zoom)
-        aim = road.at(s + 12, d + 3, 0.2)
+        // Steeper than the grandstand or the tallest street facade.
+        const castle = k > 2680 && k < 3100
+        eye = castle
+          ? road.at(s - 40, d - 25, 46 * this.zoom)
+          : road.at(s - 20 * this.zoom, d - 11 * this.zoom, 65 * this.zoom)
+        aim = road.at(s + (castle ? 12 : 7), d + 3, 0.2)
         fov = 43
       }
     } else if (mode === 'map') {
@@ -219,7 +223,7 @@ export class World {
       eye = local(lat, h, dz)
       if (h < 4.1) {
         const edge = road.width(s + dz) - 0.66
-        eye = road.at(s + dz, row.pit ? clamp(d + lat, 8.35, 17.8) : clamp(d + lat, -edge, edge), h)
+        eye = road.at(s + dz, row.pit ? clamp(d + lat, 10.04, 17.8) : clamp(d + lat, -edge, edge), h)
       }
       aim = local(0, 0.51, 0.05)
       fov = 35
