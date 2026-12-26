@@ -1,0 +1,4 @@
+"""Bay and opening layout by Osada (@osadavc), revision 7da92b4,
+blender/env/circuit/fence.py. Private project use. See public/NOTICE.txt."""
+import numpy as np
+SPAN=4.0

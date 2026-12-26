@@ -62,7 +62,7 @@ export function transportHTML(race: Race) {
     <div id="clock" title="总时长 ${timecode(race.duration)}"><b id="time"></b></div>
     <div id="scrub">
       <div id="rail" style="background:${leader.color}"><div id="elapsed"></div></div>
-      <div id="lapScale"></div><div id="dot"></div>
+      <div id="trMarks" aria-hidden="true"></div><div id="lapScale"></div><div id="dot"></div>
       <input id="seek" aria-label="比赛时间轴，拖动时向上移可精细定位" type="range" step=".001" min="0" max="${race.duration}" value="0">
       <div id="momentMarks"></div><div id="tip" hidden></div>
     </div>
@@ -138,11 +138,13 @@ function arrange(marks: Mark[], width: number, total: number) {
   return kept.sort((a, b) => a.x - b.x)
 }
 
+type RadioMark = { at: number; label: string; play: () => void }
 export function initTransport(
   race: Race,
   go: (t: number) => void,
   onEvent: (index: number, leadIn: number) => void,
-  onDrag?: (dragging: boolean) => void
+  onDrag?: (dragging: boolean, tuning?: boolean) => void,
+  radioAt?: (t: number, tolerance: number) => RadioMark | undefined
 ) {
   const el = (id: string) => document.getElementById(id)!
   const scrub = el('scrub'),
@@ -218,25 +220,44 @@ export function initTransport(
     tip.style.left = clamp(x, Math.min(108, width / 2), Math.max(width - 108, width / 2)) + 'px'
     tip.textContent = '第 ' + lap(leader, t) + ' 圈　' + timecode(t, true) + '\n' + label
   }
-  let drag: { id: number; x: number; t: number } | null = null
+  // Only a click directly on a radio tick tunes to a clip. A drag, a click
+  // elsewhere or keyboard input retains the full-resolution race clock.
+  let drag: { id: number; x: number; y: number; t: number; radio?: RadioMark } | null = null
+  const hitRadio = (e: PointerEvent, rect: DOMRect, t: number) => {
+    const y = e.clientY - rect.top
+    if (y < 21 || y > 33 || !rect.width) return
+    return radioAt?.(t, Math.min(18, (4 * total) / rect.width))
+  }
   const at = (x: number, rect: DOMRect) => clamp(((x - rect.left) * total) / rect.width, 0, total)
   seek.onpointerdown = (e) => {
     if (e.button !== 0 || drag) return
     e.preventDefault()
     seek.setPointerCapture(e.pointerId)
     onDrag?.(true)
-    const t = at(e.clientX, seek.getBoundingClientRect())
-    drag = { id: e.pointerId, x: e.clientX, t }
-    go(t)
-    preview(t)
+    const rect = seek.getBoundingClientRect()
+    const t = at(e.clientX, rect)
+    const radio = hitRadio(e, rect, t)
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t, radio }
+    if (!radio) go(t)
+    preview(radio?.at ?? t, radio?.label)
   }
   seek.onpointermove = (e) => {
     const rect = seek.getBoundingClientRect()
     if (!drag) {
-      if (e.pointerType === 'mouse') preview(at(e.clientX, rect))
+      if (e.pointerType === 'mouse') {
+        const t = at(e.clientX, rect)
+        const mark = hitRadio(e, rect, t)
+        seek.style.cursor = mark ? 'pointer' : ''
+        preview(mark?.at ?? t, mark?.label)
+      }
       return
     }
-    if (e.pointerId !== drag.id || e.clientX === drag.x) return
+    if (e.pointerId !== drag.id) return
+    if (drag.radio) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 3) return
+      drag.radio = undefined
+      seek.style.cursor = ''
+    } else if (e.clientX === drag.x) return
     // Moving away from the rail scales each horizontal step relative to the
     // last sample, allowing frame-level seeks even on a phone.
     const away = Math.max(0, rect.top - e.clientY - 20, e.clientY - rect.bottom - 20)
@@ -252,9 +273,12 @@ export function initTransport(
   }
   const release = (e?: PointerEvent) => {
     if (!drag || (e && drag.id !== e.pointerId)) return
+    const selected = e?.type === 'pointerup' ? drag.radio : undefined
     drag = null
     tip.hidden = true
-    onDrag?.(false)
+    seek.style.cursor = ''
+    onDrag?.(false, !!selected)
+    selected?.play()
   }
   seek.onpointerup = seek.onpointercancel = seek.onlostpointercapture = release
   window.addEventListener('blur', () => release())

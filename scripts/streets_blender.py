@@ -77,9 +77,12 @@ for uid,kind,near,top,height,ends,flat,tri in data['blocks']:
                 uv.extend([[0,v],[bays*.25,v],[bays*.25,v+dv],[0,v+dv]])
                 mat.append(k)
         start=end
-    o=create('Way %d'%uid,points,polys,uv,walls,urban,mat)
+    offset=data.get('relationOffset',100_000_000_000)
+    kind='Relation' if uid>=offset else 'Way'
+    osm_id=uid%offset
+    o=create('%s %d'%(kind,osm_id),points,polys,uv,walls,urban,mat)
     o.location=(*centre,top-height)
-    o['OSM way']=str(uid)
+    o['OSM '+kind.lower()]=str(osm_id)
     o['Height in scene m']=height
 
 x0,yn,w,h=data['bounds']
@@ -105,6 +108,11 @@ create('Baku 6003 m | racing surface reference',p,f,uv,[asphalt],road)
 # A hidden kit, with each prototype individually editable at the local origin.
 with bpy.data.libraries.load(str(root/'media/Baku-service.blend')) as (src,dst):dst.objects=list(src.objects)
 for item in dst.objects:tools.objects.link(item)
+decoration=layer('05 • Linked stone, timber and ironwork')
+with bpy.data.libraries.load(str(root/'media/Baku-Fronts.blend')) as (src,dst):
+    dst.collections=[c for c in src.collections if c.startswith('Baku | ') and 'prototypes' not in c]
+for group in dst.collections:decoration.children.link(group)
+print('Linked architecture',len(decoration.all_objects),flush=True)
 sun=bpy.data.lights.new('September sun','SUN');sun.energy=2.9
 lamp=bpy.data.objects.new('September sun',sun)
 scene.collection.objects.link(lamp)

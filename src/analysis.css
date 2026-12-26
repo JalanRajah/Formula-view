@@ -212,16 +212,6 @@
   margin-top: 3px;
   line-height: 1.6;
 }
-.radio-line {
-  display: grid;
-  grid-template-columns: 1fr 68px;
-  gap: 5px;
-  align-items: center;
-}
-.radio-line a {
-  font-size: 12px;
-  text-align: right;
-}
 .pick-row,
 .pair,
 .lap-step,

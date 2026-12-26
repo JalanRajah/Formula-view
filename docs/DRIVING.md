@@ -46,6 +46,7 @@ npm ci
 python3 -m pip install -r scripts/requirements.txt
 npm test
 npm run test:lines
+python3 scripts/clearance.py
 npm run offline
 npm run test:overview
 npm run test:overview -- --lines
@@ -54,7 +55,7 @@ python3 scripts/record_driving.py
 
 使用 Node 24、Python 3、Chromium（可执行文件名 chromium）和 FFmpeg。最后一步导出第 40 圈的静音车载片段。需要验证原始定位统计时先在设定的 F1_CACHE 中准备 OpenF1 缓存，再运行 `python3 scripts/lateral_audit.py`。
 
-本次核对 976 次过线，进度相对计时线的最大偏差为 0.014 米。详细赛车的手臂姿态检查仅在安装车队模型包后执行。
+本次核对 976 次过线，进度相对计时线的最大偏差为 0.014 米。检查了 11 个车队的 1,122 组手臂姿态。网格复核按采样时刻执行，范围限于详细车模、受检护墙与广告面。
 
 ## 赛道全景
 

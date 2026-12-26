@@ -1,3 +1,5 @@
+// Listening positions for the Baku director. Based on the onboard / trackside
+// mix in osadavc's src/audio/index.ts. Camera cuts create a second fading mic.
 import type { PerspectiveCamera } from 'three'
 import { asset, clamp, State, wrap } from './data'
 export const DEFAULT_VOLUME = 0.46
@@ -12,23 +14,64 @@ export function limiter(ctx: BaseAudioContext) {
   comp.connect(ctx.destination)
   return comp
 }
-// Browser playback and offline mixing use identical, seekable camera identities.
 export class Receiver {
-  hear(state: State, feature: number, cam: PerspectiveCamera, mode: string) {
-    const inside = ['tcam', 'visor', 'cockpit', 'nose', 'rear'].includes(mode)
-    const lens = mode === 'tv' ? (cam.userData.lens ?? 'track') : mode
-    const edit = mode === 'tv' ? (cam.userData.cut ?? 0) : 0
-    const station = wrap(state.s)
+  private cut = 0
+  private lastX = Infinity
+  private lastZ = Infinity
+  hear(focus: State, feature: number, cam: PerspectiveCamera, mode: string) {
+    const m = cam.matrixWorld.elements
+    const inside = ['tcam', 'nose', 'cockpit', 'rear', 'visor'].includes(mode)
+    // A moving broadcast camera must stay on the same microphone through
+    // frame drops and fast-forward. Only an actual edit changes the ear id.
+    const programme=mode==='tv'&&cam.userData.cut!==undefined
+    const lens=programme?cam.userData.lens:mode
+    const chase=['chase','orbit','drone','long'].includes(lens)
+    const tv = lens === 'tv'||lens==='track'
+    const muffle = mode === 'visor'
+    let fx = -m[8],
+      fz = -m[10]
+    if (Math.hypot(fx, fz) < 0.35) {
+      fx = m[4]
+      fz = m[6]
+    }
+    const flat = Math.hypot(fx, fz) || 1
+    let { x, y, z } = cam.position
+    if (tv && !programme && Math.hypot(x - this.lastX, z - this.lastZ) > 11) this.cut++
+    this.lastX = x
+    this.lastZ = z
+    const high = clamp(y - focus.pos.y, 0.4, 40)
+    if (!tv) {
+      x -= focus.pos.x
+      y -= focus.pos.y
+      z -= focus.pos.z
+    }
+    if (lens === 'heli' || mode === 'map') {
+      const h = lens === 'heli' ? 30 : 55
+      x = -focus.forward.x * h
+      y = h * 0.7
+      z = -focus.forward.z * h
+    }
+    const stand = clamp((350 - Math.abs(wrap(focus.s + 2940) - 3000)) / 110, 0, 1) * (inside ? 0.2 : 1)
     return {
       kind: 'ear',
       ear: {
-        id: [mode, feature, edit].join('-'),
+        id: mode + '-' + feature + (programme?'-'+cam.userData.cut:tv ? '-' + this.cut : ''),
         feature,
-        focus: feature,
-        car: mode === 'tv' ? -1 : feature,
+        car: tv ? -1 : feature,
+        focus: tv || chase ? feature : -1,
         inside,
-        mic: lens,
-        stand: clamp(1 - Math.min(station, 6003 - station) / 360, 0, 1),
+        chase,
+        mic: lens==='track'?'tv':lens,
+        muffle,
+        others: inside ? (muffle ? 0.065 : 0.105) : 1,
+        x,
+        y,
+        z,
+        high,
+        fx: fx / flat,
+        fz: fz / flat,
+        fade: tv || programme ? 0.35 : 0.14,
+        stand,
       },
     }
   }

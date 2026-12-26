@@ -1,0 +1,102 @@
+# File | topic | reviewed speech windows (seconds from media start, excluding engine-only audio).
+# Cue seconds | D(river) / P(it wall) / R(adio) | Chinese paraphrase | English summary
+@HAD_6_20260926_141221.mp3|赛前引擎声|
+0.00|R|这段录音只有引擎声，没有可辨识的通话。|Engine noise only. No clear speech.
+@LIN_41_20260926_142849.mp3|车尾传来金属声|4.16-6.95 7.22-12.37
+4.16|D|我听到一点金属碰撞的声音。|I can hear a slight metallic noise.
+7.22|D|帮我检查一下车尾的情况。|Please check everything at the rear of the car.
+@GAS_10_20260926_145811.mp3|发车前的鼓励|1.1-2.48
+1.10|D|来吧，各位，今天好好跑一场！|Come on, everyone. Let’s have a good day!
+@BEA_87_20260926_145856.mp3|进站入口白线|1.33-8.94
+1.33|D|进站时记得提醒我入口那条白线。|Remind me about the white line at pit entry.
+4.97|D|很容易不小心压过去，好多 F2 车手都压线了。|It’s easy to cross accidentally. A lot of F2 drivers did it.
+@PIA_81_20260926_151023.mp3|拉开与红牛的距离|2.69-7.32
+2.69|P|这两辆红牛可能会给我们带来麻烦。|The two Red Bulls could be a threat.
+5.42|P|尽量别让他们进入攻击范围。|Try to keep them out of range.
+@HAD_6_20260926_151448.mp3|身后是维斯塔潘|1.62-4.66
+1.62|P|后车是维斯塔潘，优先考虑整场比赛的用时。|Verstappen is behind. Prioritise overall race time.
+@PIA_81_20260926_151952.mp3|15 号弯的颠簸|1.56-3.84
+1.56|P|15 号弯路面有颠簸，小心前轮锁死。|Watch for front locking over the bump at Turn 15.
+@VER_3_20260926_152101.mp3|质疑中性胎的表现|2.22-4.37
+2.22|D|我觉得这套中性胎可能不太行。|I’m not convinced these mediums are working well.
+@NOR_1_20260926_152410.mp3|工程师通报车阵间距|2.45-9.88
+2.45|P|兰多，更新一下场上的情况。|Lando, here’s an update on the race.
+4.80|P|第 19 位的差距是 21.8 秒，车阵还很紧。|The gap to P19 is 21.8 seconds. The field is still bunched up.
+@HAD_6_20260926_153246.mp3|前方没车能快多少|2.46-9.63
+2.46|P|伊萨克，如果前面没车，你能快多少？|How much quicker could you go in clean air?
+5.08|D|也就两三成秒，我挺愿意留在这里。|Only two or three tenths. I’m happy to stay here.
+6.54|D|不然我们反而会损失时间。|Otherwise we’ll just lose time.
+@SAI_55_20260926_153701.mp3|和周五相比缺少速度|1.24-7.78
+1.24|D|和周五相比，车上的变化显然影响到了我们。|Something that’s changed since Friday is affecting us.
+5.02|D|可能是轮胎的问题，这车一点速度都没有。|It might be the tyres. We have no pace.
+@HAD_6_20260926_153854.mp3|催促前车加速|2.56-4.09
+2.56|D|告诉他继续推！|Tell him to keep pushing.
+@HAD_6_20260926_153947.mp3|前车轮胎进入困难期|1.45-6.86
+1.45|D|他现在遇到麻烦了吗？|Is he struggling now?
+3.47|P|对，他的轮胎正在经历一个困难阶段。|Yes, he’s going through a rough phase on those tyres.
+@HAD_6_20260926_154025.mp3|还有速度余量|2.29-6.46
+2.29|D|好，不过我还有速度，先跟你说一声。|Okay, just so you know, I have more pace.
+5.62|P|收到。|Copy.
+@HAD_6_20260926_154213.mp3|确认轮胎状态|2.4-5.04 5.68-7.85
+2.40|D|轮胎没问题。收到吗？|My tyres are fine. Do you copy?
+5.68|P|收到，听见了。|Yes, we hear you.
+@RUS_63_20260926_154756.mp3|右侧轻擦护墙|1.86-6.68 7.23-8.24 8.84-12.66 13.32-14.56
+1.86|D|帮我检查轮胎，右边轻轻蹭了一下墙。|Check the tyres. I brushed the wall on the right.
+7.23|D|看起来还好吗？|Does everything look okay?
+8.84|P|收到，胎压正常。|Copy, pressures look fine.
+11.02|D|感觉有点不对，帮我盯着胎压。|It didn’t feel right. Keep an eye on the pressures.
+@HAM_44_20260926_155040.mp3|前轮抓地力不足|2.54-4.27 4.85-6.38
+2.54|D|前轮完全没有抓地力，车转不过去。|I have no front grip. I can’t get the car to turn.
+@HAD_6_20260926_155106.mp3|询问是否可以进攻|1.87-4.44
+1.87|D|我现在能动手了吗？|Can I go for it?
+3.64|P|要干净地超车。|Keep it clean.
+@VER_3_20260926_155238.mp3|赛道位置与风险|2.58-9.94
+2.58|D|软胎差不多能跑半场比赛。|The softs can last about half a race.
+5.45|P|明白，马克斯。但还要考虑赛道位置和风险。|We understand, Max. Track position and risk matter too.
+9.05|P|再耐心一点。|Stay patient.
+@HAD_6_20260926_160250.mp3|争胜与队友配合|2.48-4.32 4.82-9.39
+2.48|D|如果马克斯争不了冠军，我需要他帮我。|If Max can’t win, I’m going to need his help.
+6.24|D|得靠他帮我对付皮亚斯特里。|I need his help against Piastri.
+7.52|P|收到，明白。|Understood.
+@HAD_6_20260926_160652.mp3|变速箱振动|3.05-10.32 10.78-20.18
+3.05|P|伊萨克，我们看到变速箱有些振动。|Isack, we’re seeing some vibration in the gearbox.
+5.89|P|轮胎和刹车暂时没发现异常。|Nothing on the tyres or brakes at the moment.
+7.96|D|我也能感觉到，进 2 号弯的时候也有。|I feel it too, including on the way into Turn 2.
+12.54|D|希望没什么大事，声音听起来不太妙。|I hope it’s nothing serious. It doesn’t sound good.
+16.24|P|收到，可能和设置有关。我们会继续跟进。|It might be related to the settings. We’ll keep you updated.
+@LAW_30_20260926_161441.mp3|对队友碰撞感到不满|2.62-5.88
+2.62|D|被自己队友撞出去，这感觉可真「棒」。|Getting taken out by my own teammate. Just great.
+@GAS_10_20260926_161650.mp3|退赛后错失积分|2.75-12.06
+2.75|D|天啊，真不敢相信，真的不敢相信。|I can’t believe it.
+7.08|D|一下子丢了这么多积分。|So many points gone.
+10.69|P|收到，很遗憾。|Understood. Sorry about that.
+@HAD_6_20260926_162200.mp3|中段设置|2.54-6.38
+2.54|P|中间计时段用偏移设置 4。|Offset four for the middle sector.
+4.36|D|好，先让我自己开吧。|Okay, leave me to it for now.
+@RUS_63_20260926_163007.mp3|车队确认设置|2.45-5.84 6.76-9.26
+2.45|R|车手和工程师同时通话，部分内容被盖住。|The driver and engineer speak over each other.
+6.76|P|收到，这样可以。|Confirmed, we’re happy with that.
+@VER_3_20260926_163315.mp3|右侧轮胎|2.48-6.42
+2.48|D|我的右侧轮胎怎么样？|How are my right-side tyres?
+4.79|P|目前没有可靠性方面的担忧。|No reliability concerns at the moment.
+@PER_11_20260926_163934.mp3|博托莱托可能受罚|1.39-3.95 4.91-8.78
+1.39|P|博托莱托已被报告给赛会。|Bortoleto has been reported to the stewards.
+4.91|P|他可能会被罚 10 秒。|He could receive a ten-second penalty.
+@RUS_63_20260926_164244.mp3|夺冠后谈最后一段|1.58-2.54 3.82-5.98 6.52-11.4 12.15-19.95
+1.58|P|太棒了，整个周末都干得很漂亮。|Brilliant work all weekend.
+6.52|D|太好了！最后一段跑得真快，他一直在追。|What a final stint! He was pushing hard.
+12.94|P|这场赢得真不轻松。|He made you work for that one.
+14.68|D|双黄旗之后我失去了额外动力，车没劲了。|After the double yellow I lost boost and had no power.
+18.40|D|我还以为他会追上我们。|I thought he was going to catch us.
+@VER_3_20260926_164334.mp3|距离胜利只差一点|2.57-6.3 7.3-11.05 11.73-24.13
+2.57|D|就差零点几秒，太接近了。|Just a fraction of a second. So close.
+5.97|P|要是赢下来就太漂亮了。|That would have been a great win.
+8.02|D|又只差一点。大家干得好，我们又站上领奖台了。|So close again. Good job, everyone. Back on the podium.
+14.88|P|干得漂亮，马克斯。这才是为胜利而战。|Well done, Max. That’s fighting for the win.
+18.05|P|胜利应该不远了，你整个周末的表现都非常强。|A win can’t be far away. You’ve been strong all weekend.
+@HAD_6_20260926_164420.mp3|凭速度登上领奖台|7.44-12.99
+7.44|D|感觉很好，这是我第一次凭纯速度站上领奖台。|It feels good. My first podium on outright pace.
+10.87|D|这才像样。谢谢大家！|That’s more like it. Thank you!
+@RUS_63_20260926_164454.mp3|冲线后行驶指令|2.54-6.34
+2.54|R|车队和车手确认行驶顺序。|The team and driver check the running order.
+4.55|P|保持在左边，没问题。|Stay to the left. You’re okay.

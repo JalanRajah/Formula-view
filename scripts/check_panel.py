@@ -111,12 +111,12 @@ def run():
             ("passes", 160),
             ("pits", 36),
             ("control", 125),
-            ("radio", 27),
+            ("radio", 31),
         ]:
             tab(key)
             assert (
                 p.locator(
-                    "#race-data " + ("tr[data-jump]" if key == "pits" else ".moment")
+                    "#race-data " + ("tr[data-jump]" if key == "pits" else ".tr-item" if key == "radio" else ".moment")
                 ).count()
                 == count
             )

@@ -9,22 +9,53 @@ against Formula 1 results and FIA timing reports. No affiliation with
 Formula 1, FIA or any of the teams. Trademarks belong to their owners.
 Source and original prototype https://github.com/JalanRajah/Formula-view
 UI inspiration https://github.com/osadavc/vegas-gp-2026-replay
-Public build uses Formula View's stock model, procedural liveries and
-independent engine synthesis. Timing tower and team marks are for identification.
-Design references include osadavc/vegas-gp-2026-replay and official team marks.
-Car, livery texture and motor sample packs from that project are not included.
-The roadside equipment meshes are generated from scripts/service.py.
-Grandstand imagery is rendered from Blender Studio CC0 Human Base Meshes
-with the Baku clothing, colours and seating layout.
+Baku uses the following work by Osada (@osadavc) with the
+author's permission as confirmed by the project owner, not a blanket license.
+Upstream revision 7da92b44b1f327f29b22460ae425ff1f592a145b
+Original upstream inputs are resolved at build time and verified against
+scripts/assets.lock.json. No rights are transferred by the build process.
+Cars, liveries, helmets and tyres from public/models/cars and public/textures/tyres.
+Rendering includes src/engine/cars/merge.ts, adaptations of display.ts and wheelBlur.ts,
+and integration following the car.ts conventions. No Vegas circuit, broadcast track or music.
+Engine playback adapts src/audio/{vegas.worklet.js,index.ts,race.ts,tables.ts}
+and data/scripts/audio/drive.py. Motor textures and spectra are upstream
+public/audio/motors.{json,bin} and engine.json, resynthesized using onboard
+and exterior references documented in the upstream docs/SOUND.md.
+The 10 Hz wheel and pedal channels and gear events use OpenF1 session
+11377, with interpolation, gear ratio fitting and timing corrections.
+Engine audio is a reconstruction. Team Radio cues are indexed via OpenF1.
+The player streams official recordings on demand from livetiming.formula1.com.
+Audio rights remain with their owners. No Team Radio recordings are distributed here.
+Bilingual listening notes and waveform summaries are unofficial and approximate.
+Camera-dependent radio selection uses published live reports from Motorsport.com and
+The Guardian. TV timing is reconstructed from the OpenF1 release timestamps.
+Driver timing is estimated from the recording filenames. Neither channel is complete.
+Liveries reflect the Las Vegas asset release.
+The Baku environment adapts scripts from blender/env/paddock/
+(obj.py, vehicles.py, props.py) and poses from public/models/env/crowd_people.bin
+from the same osadavc revision under the permission confirmed above. Spectator
+meshes originate from Blender Studio's CC0 Human Base Meshes per the author.
+The service kit was baked in Blender and group poses baked for the grandstands.
+The Baku facade kit directly reuses Osada's modelling routines from
+blender/env/city/kit.py and parts.py. Fence bays reuse layout() from
+blender/env/circuit/fence.py, under the same confirmed permission.
+The road density field is derived from OpenF1 session 11377. Street
+placements in fronts.json derive from the OpenStreetMap extract below.
+No venue-specific Las Vegas city geometry or night lighting was transferred.
+Street placement, scenery geometry and shading are Baku-specific reconstructions.
 
 Street map, shore, park and building data © OpenStreetMap contributors.
 https://www.openstreetmap.org/copyright
 Baku extract via https://download.bbbike.org/osm/bbbike/Baku/Baku.osm.pbf
-The derived street database data/streets.json is distributed under ODbL 1.0.
+The 2026-12-19 BBBike extract (maps/Baku.osm.pbf) and the derived
+street data in data/streets.json and data/fronts.json are under ODbL 1.0.
+The surface field includes a spatial shading estimate for the mapped facades.
 https://opendatacommons.org/licenses/odbl/1-0/
 Changes include map matching, reserves for course assets, simplification,
 triangulation, approximate heights and vegetation, and the district.jpg map.
 The geographic database is independent of the OpenF1 sporting data.
+Haas no. 31 uses the no. 87 base with custom number plate and approximate helmet.
+No permission for public rehosting or sublicensing is implied by this copy.
 
 Third-party runtime licenses
 

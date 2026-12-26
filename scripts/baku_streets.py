@@ -16,11 +16,27 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 base=Path(__file__).resolve().parents[1]/'public'
 credit='© OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'
 url='https://download.bbbike.org/osm/bbbike/Baku/Baku.osm.pbf'
-pbf=Path(sys.argv[1]) if len(sys.argv)>1 else Path('cache/Baku.osm.pbf')
+archive = base.parent/'maps/Baku.osm.pbf'
+pbf=Path(sys.argv[1]) if len(sys.argv)>1 else archive if archive.exists() else Path('cache/Baku.osm.pbf')
 if not pbf.exists():
     pbf.parent.mkdir(exist_ok=True, parents=True)
     urllib.request.urlretrieve(url,pbf)
 ways=[]; trees=[]; course=set()
+# A closed way cannot represent apartment blocks with interior courts.
+# libosmium joins outer member ways and assigns holes to their correct shell.
+relations=[]
+RELATION=100_000_000_000
+class Courtyards(osmium.SimpleHandler):
+    def area(self,area):
+        if area.from_way() or 'building' not in area.tags:return
+        for ring in area.outer_rings():
+            first=ring[0]
+            if not (49.803<first.lon<49.874 and 40.347<first.lat<40.390):continue
+            def coords(r):return np.array([(p.lon,p.lat) for p in r])
+            relations.append((area.orig_id()+RELATION,dict(area.tags),
+                              coords(ring),[coords(h) for h in area.inner_rings(ring)]))
+Courtyards().apply_file(str(pbf),locations=True)
+
 class Reader(osmium.SimpleHandler):
     def relation(self,r):
         if r.id==11266687:
@@ -134,9 +150,18 @@ def val(t,key):
     except (ValueError,KeyError):return 0.
 def dec(x):return round(float(x),1)
 footprints=[]
-for u,t,a in ways:
+relation_count=0
+mapped=[(u,t,register(xy(r)),[register(xy(q)) for q in h]) for u,t,r,h in relations]
+previous=None
+for u,t,a,inner in ([(u,t,a,[]) for u,t,a in ways]+mapped):
     if t.get('building','no') in ('no','roof','construction','ruins','bridge') or u in (152809510,152192792,822375068) or len(a)<4 or not np.allclose(a[0],a[-1]): continue
-    p=sh.Polygon(a).buffer(0)
+    p=sh.Polygon(a,inner).buffer(0)
+    if u>=RELATION:
+        # A few member outlines are also tagged as standalone buildings.
+        if previous is None: previous=sh.STRtree(footprints)
+        overlap=previous.query(p,predicate='intersects')
+        if overlap.size:p=p.difference(sh.union_all(previous.geometries[overlap]))
+        if not p.is_empty and p.area<70:continue
     if p.is_empty:continue
     mid=np.array(p.centroid.coords[0])
     dist,j=ribbon.query(mid)
@@ -159,6 +184,7 @@ for u,t,a in ways:
         if dist>770:
             land.polygon(pixels(b),'#a89786')
             continue
+        if u>=RELATION:relation_count+=1
         stats[own]+=1
         footprints.append(poly)
         d,jj=ribbon.query(b)
@@ -198,9 +224,29 @@ for i,(p,(d,j)) in enumerate(zip(np.vstack([trees,parks]),zip(*ribbon.query(np.v
     land.ellipse((x-r,y-r,x+r,y+r),['#5e713b','#73874d','#4c653e'][i%3])
     if 28<d<315 and (i<len(trees) or i%3==0):
         plants.append([dec(p[0]),dec(p[1]),dec(ground(p)-.9),r*2+2])
+# The sea is drawn from the physical shoreline here. A varying shallow band,
+# wind streaks and multi-scale colour breakup run out to deeper water.
+from scipy.ndimage import distance_transform_edt, zoom
+ground_rgb=np.array(im)
+wet=(ground_rgb==[28,119,139]).all(axis=-1)
+pos_y,pos_x=np.where(wet)
+depth=distance_transform_edt(wet)[wet].astype('f')
+rng=np.random.default_rng(144)
+def noise(span_y,span_x):
+    a=rng.standard_normal((round(height/span_y),round(width/span_x)),dtype='f')
+    return zoom(a,(height/a.shape[0],width/a.shape[1]),order=1,grid_mode=True,mode='reflect')[wet]
+silt=noise(110,149)*.5+noise(37,78)*.25+noise(14,26)*.11
+chop=noise(3,13)*.35+noise(1,6)*.25
+factor=(np.exp(-depth/147)*.72+np.exp(-depth/16)*.18+silt*.16).clip(0,1)
+deep=np.array([20,88,117],dtype='f')
+shelf=np.array([61,142,148],dtype='f')
+delta=3.8*silt+chop*7.5+np.exp(-depth/2.65)*21.
+ground_rgb[wet]=(deep+(shelf-deep)*factor[:,None]+delta[:,None]).clip(0,255).astype('u1')
+im=Image.fromarray(ground_rgb)
+print('Relation buildings:',relation_count,'Caspian pixels:',len(pos_x),flush=True)
 shadow=shadow.filter(ImageFilter.GaussianBlur(1.4))
 im=ImageChops.multiply(im,shadow.convert('RGB'))
 im.save(base/'surfaces/district.jpg',quality=92,subsampling=0)
-data=dict(credit=credit,source=url,counts=stats,bounds=[x0,yn,width,height],terrain=np.rint(Z*10).astype(int).tolist(),blocks=blocks,trees=plants)
+data=dict(credit=credit,source=url,relationOffset=RELATION,counts=stats,bounds=[x0,yn,width,height],terrain=np.rint(Z*10).astype(int).tolist(),blocks=blocks,trees=plants)
 (base/'data/streets.json').write_text(json.dumps(data,separators=(',',':'),ensure_ascii=False))
 print(len(roads),'ways',len(blocks),'buildings',stats,len(plants),'tree models',len(parks),'park samples')

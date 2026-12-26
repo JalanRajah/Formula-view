@@ -23,7 +23,14 @@ export async function inspect() {
     [ver, ver.d.end - 110, ver.d.end + 1.59],
   ]
   const scene = new T.Scene()
-  city(scene, road, await model('boulevard'), await loadDistrict(), await model('service'), traces)
+  const visible = city(
+    scene,
+    road,
+    await model('boulevard'),
+    await loadDistrict(),
+    await model('service'),
+    traces
+  )
   scene.updateMatrixWorld()
   const meshes: T.Mesh[] = []
   scene.traverse((m) => {
@@ -55,6 +62,7 @@ export async function inspect() {
       const state = trace.sample(t, road)
       director.pose(state, t, mode, false)
       const p = director.camera.position
+      visible.update(p, false, state.pos)
       const to = state.pos.clone()
       to.y += 0.55
       ray.near = director.camera.near
@@ -92,6 +100,18 @@ export async function inspect() {
           const zone = hit.object.userData.zone ?? hit.object.name
           zoneCounts[zone] = (zoneCounts[zone] || 0) + 1
           errors.push(Math.round(state.s % 6003))
+        }
+      }
+    }
+    if (mode === 'heli') {
+      for (const pilot of traces) {
+        const i = pilot.dist.findIndex((s) => s >= 1800)
+        if (i < 0) continue
+        for (let t = i / pilot.hz; t < i / pilot.hz + 1.5 && pilot.motion(t).s < 1844; t += 0.125) {
+          const hit = blocked(pilot, t)
+          if (hit && hit.point.y > pilot.sample(t, road).pos.y + 12) {
+            throw new Error('T4 rooftop obstruction at ' + t + ' for ' + pilot.d.code)
+          }
         }
       }
     }

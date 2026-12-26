@@ -1,0 +1,19 @@
+"""Geometry routines by Osada (@osadavc), extracted from blender/env/city
+at revision 7da92b44b1f327f29b22460ae425ff1f592a145b, under the project
+owner's confirmed permission. Private build only. See public/NOTICE.txt.
+Retains CCW building rings, east/north/metres and the local right-up frames.
+The adapter below collects geometry for Blender instead of the Vegas light bake.
+"""
+import math
+import numpy as np
+import shapely
+from shapely.geometry import Polygon
+from shapely.ops import unary_union
+import mapbox_earcut as earcut
+
+TRIM, NEON, DARK, CREAM = 'stone', 'glass', (.06,.06,.07), (.8,.7,.54)
+pieces = []
+def add(mat, p, tri, uv=None, n=None, col=(1,1,1), glow=None):
+    if not len(tri):
+        return
+    pieces.append((np.asarray(p, float), np.asarray(tri, int), np.asarray(col, float)))

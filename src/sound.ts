@@ -33,6 +33,13 @@ export class Sound {
   voices: { sample: AudioBufferSourceNode; volume: GainNode; pan: StereoPannerNode }[] = []
   enabled = false
   volume = DEFAULT_VOLUME
+  radio = 1
+  private ducked = false
+  duck(active: boolean) {
+    if (this.ducked === active) return
+    this.ducked = active
+    this.level()
+  }
   motor = 1
   wind = 1
   rivals = 1
@@ -159,9 +166,12 @@ export class Sound {
   }
   private level() {
     if (!this.ctx || !this.master) return
-    const v = this.playing && this.enabled && this.rate <= 4 ? masterGain(this.volume) : 0
+    const v =
+      this.playing && this.enabled && this.rate <= 4
+        ? masterGain(this.volume) * (this.ducked ? 0.09 : 1)
+        : 0
     if (v !== this.lastVolume) {
-      this.master.gain.setTargetAtTime(v, this.ctx.currentTime, v ? 0.042 : 0.019)
+      this.master.gain.setTargetAtTime(v, this.ctx.currentTime, v ? (this.ducked ? 0.022 : 0.065) : 0.019)
       this.lastVolume = v
     }
   }

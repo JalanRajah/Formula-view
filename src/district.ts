@@ -1,3 +1,4 @@
+import { architecture, loadFronts } from './fronts'
 import * as T from 'three'
 import { asset, json } from './data'
 import { generator, canvas } from './paint'
@@ -10,10 +11,12 @@ interface Streets {
   trees: number[][]
 }
 export async function loadDistrict() {
-  const [plan, bytes, spectators] = await Promise.all([
+  const [plan, bytes, spectators, fronts, fence] = await Promise.all([
     json<Streets>('data/streets.json'),
     asset('surfaces/district.jpg'),
     asset('surfaces/spectators.webp'),
+    loadFronts(),
+    json<{ bays: Record<string, number[][]>; posts: [number, number][] }>('data/fence.json'),
   ])
   const img = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }), {
     imageOrientation: 'flipY',
@@ -29,7 +32,7 @@ export async function loadDistrict() {
   audience.wrapS = T.RepeatWrapping
   audience.anisotropy = 4
   audience.needsUpdate = true
-  return { plan, map, audience }
+  return { plan, map, audience, fronts, fence }
 }
 export type District = Awaited<ReturnType<typeof loadDistrict>>
 const V = T.Vector3
@@ -318,7 +321,7 @@ class Tile {
 type Box = (p: P, a: number, w: number, h: number, l: number, col: string) => void
 export function districtMeshes(
   scene: T.Scene,
-  { plan, map }: District,
+  { plan, map, fronts }: District,
   detail: (sector: number) => Box,
   leaf: (x: number, y: number, z: number, h: number) => void
 ) {
@@ -329,10 +332,30 @@ export function districtMeshes(
   let i = 0
   for (const row of plan.terrain) for (const y of row) pos.setY(i++, y * 0.1)
   mesh.computeVertexNormals()
-  const base = new T.Mesh(mesh, new T.MeshLambertMaterial({ map }))
+  // Shade only the mapped sea. Derivatives filter out glints at overview scale.
+  const ground = new T.MeshLambertMaterial({ map })
+  ground.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `
+#include <map_fragment>
+vec3 shoreColor=diffuseColor.rgb;
+float sea=smoothstep(.038,.083,shoreColor.g-shoreColor.r)*smoothstep(.058,.142,shoreColor.b-shoreColor.r);
+vec2 east=vMapUv*vec2(${w.toFixed(1)},${h.toFixed(1)});
+float wave=sin(east.y*.94+sin(.28*east.x+.6*east.y)+sin(.62*east.y-.36*east.x));
+float chop=sin(east.y*3.4-east.x*.58+wave*4.);
+float little=1.-smoothstep(.35,2.8,fwidth(east.y));
+float bright=pow(max(0.,.56*wave+.44*chop),6.)*little;
+vec3 bay=shoreColor+vec3(.013)*wave*(.14+.86*little)+vec3(.28,.34,.37)*bright;
+diffuseColor.rgb=mix(shoreColor,bay,sea);
+`
+    )
+  }
+  const base = new T.Mesh(mesh, ground)
   base.position.set(x0 + w / 2, 0, h / 2 - yn)
   base.receiveShadow = true
   scene.add(base)
+  const details = architecture(scene, fronts)
   const atlas = facades(),
     tiles = new Map<string, Tile>()
   const roofColors = [
@@ -389,7 +412,8 @@ export function districtMeshes(
         const yaw = Math.atan2(b.x - a.x, b.z - a.z)
         const bx = detail(100 + Math.floor(mid.x / 170) * 30 + Math.floor(mid.z / 170) + 650)
         const along = b.clone().sub(a).normalize(),
-          outward = new V(along.z, 0, -along.x)
+          // Survey rings run CCW in east/north. Conversion to Three flips north.
+          outward = new V(-along.z, 0, along.x)
         function ledge(y: number, d: number, w: number, h: number, l: number, col: string, x = 0) {
           bx(mid.clone().setY(y).addScaledVector(outward, d).addScaledVector(along, x), yaw, w, h, l, col)
         }
@@ -397,34 +421,11 @@ export function districtMeshes(
         ledge(top - 0.52, 0.12, 0.32, 0.19, len, '#8e7861')
         if (!shops) continue
         ledge(low - 0.24, 0.17, 0.54, 0.29, len, '#d5c5ac')
-        if (frontage % 2 === 0)
-          ledge(
-            low - 0.58,
-            0.37,
-            0.88,
-            0.18,
-            len - 0.8,
-            ['#565246', '#7a423a', '#284247', '#937049'][id % 4]
-          )
-        for (let u = 0; u < bays; u++) {
-          const dx = len * ((u + 0.5) / bays - 0.5),
-            bWidth = (len / bays) * 0.78
-          if ((frontage === 3 || frontage === 1) && u % 2 === 0) {
-            ledge(plinth, 0.11, 0.44, 4.11, 0.49, '#c9b699', dx - (len / bays) * 0.5)
-            ledge(low - 0.79, 0.18, 0.53, 0.22, 0.7, '#eed9b4', dx - (len / bays) * 0.5)
-          }
-          if ((u + id) % 3 === 0) {
-            ledge(low, 0.12, 0.38, top - low - 0.33, 0.42, '#ead9b9', dx - len / bays / 2)
-            continue
-          }
-          if (k === 3 || near > 38) continue
-          for (let floor = 0; floor < Math.min(5, stories - 1); floor += k === 0 ? 2 : 1) {
-            const y = low + ((floor + 0.146) * (top - low)) / (stories - 1)
-            ledge(y, 0.45, 1.1, 0.19, bWidth, '#dec9a8', dx)
-            ledge(y + 1.1, 0.94, 0.084, 0.087, bWidth, '#413830', dx)
-            for (const d of [-0.44, -0.22, 0, 0.22, 0.44])
-              ledge(y + 0.18, 0.94, 0.05, 0.94, 0.05, '#453932', dx + d * bWidth)
-          }
+        // Detailed galleries and shop arches are now fitted to the outer
+        // skin by the Blender kit. Retain the continuous cornice beneath.
+        ledge(low - 0.36, 0.091, 0.29, 0.085, len, '#836f58')
+        for (let j = 1; j < stories - 1; j += 2) {
+          ledge(low + ((top - low) * j) / (stories - 1) - 0.075, 0.09, 0.31, 0.115, len, '#dcc6a6')
         }
       }
       begin = end
@@ -434,6 +435,7 @@ export function districtMeshes(
   scene.add(...cells)
   for (const [x, y, z, h] of plan.trees) leaf(x, z, -y, h)
   return (eye: P, map: boolean) => {
+    details(eye, map)
     for (const cell of cells) {
       const s = cell.geometry.boundingSphere!
       const distance = eye.distanceTo(s.center) - s.radius

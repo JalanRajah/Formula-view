@@ -11,23 +11,24 @@ __pycache__/
 captures/
 *.log
 /proof/
-/media/
+/media/*
+!/media/*.blend
 /output/
 /race/
 /cache/
 /.licensed/
 
-# These optional imports are confined to the local edition.
-/public/models/cars/
+# Locked inputs and generated adapters from npm run assets
+/public/models/cars/*
+!/public/models/cars/teams.json
 /public/models/licensed/
 /public/audio/licensed/
-/src/teamcars.ts
-/src/instruments.ts
-/src/wheelblur.ts
-/src/merge.ts
-/src/tables.ts
 /public/audio/motors.*
 /public/audio/engine.json
-/public/audio/drive.*
-/scripts/vegas_kit/
-/scripts/baku_drive.py
+/src/merge.ts
+/scripts/vegas_kit/crowd_people.bin
+/scripts/vegas_kit/obj.py
+/scripts/vegas_kit/vehicles.py
+/scripts/vegas_kit/props.py
+/scripts/vegas_kit/fronts.py
+/scripts/vegas_kit/fence.py
