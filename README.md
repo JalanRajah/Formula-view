@@ -1,84 +1,132 @@
-# Formula View · Baku 2026
+![Formula View · Baku 26 · 2026 阿塞拜疆大奖赛。巴库城市赛道全长 6.003 公里，20 个弯，红线从 16 号弯延伸至终点。](docs/baku-2026.svg)
 
-用 Three.js 回看 2026 年阿塞拜疆大奖赛正赛。选择 22 位车手中的任意一位，在 51 圈、两次安全车和维修区通行记录之间跳转。成绩以赛后分类为准。比赛定位经重采样、拟合和插值，方向盘转角、横向走线和个别车辆间距是估算值。
+<p align="center">
+  <strong>F1 2026 阿塞拜疆大奖赛 · 3D 交互回放</strong><br>
+  51 圈 · 22 位车手 · 11 支车队 · 12 种机位
+</p>
 
-运行 `npm run dev` 后打开 [本地回放](http://localhost:3000/) · [同机位对比](http://localhost:3000/compare.html#approach) · [城堡段跟拍](http://localhost:3000/?driver=3&t=1363.91&camera=chase&pip=0)
+<p align="center">
+  <a href="#快速启动">快速启动</a> · <a href="#比赛时刻">看点</a> · <a href="#车队无线电">无线电</a> · <a href="#机位与操作">机位</a> · <a href="#工程与数据">工程</a>
+</p>
 
-## V12 转播无线电
+## 最后一圈，追回 0.710 秒
 
-打开[拉塞尔驾驶舱 44:04.930](http://localhost:3000/?driver=63&camera=cockpit&t=2644.93)，按空格或点底栏播放键。约 1.9 秒后，画面右侧会随第一句通话出现车手姓名、队徽、声波和字幕。语音停顿或比赛暂停时收起。也可[直接从首句听](http://localhost:3000/?driver=63&camera=cockpit&t=2646.79)。底栏无线电图标可跳至当前或下一段，按 R 打开全场记录和语言设置。
+进入第 51 圈，维斯塔潘落后拉塞尔 **0.906 秒**。冲过终点线时，两辆车只差 **0.196 秒**。
 
-- 正赛默认按比赛时间自动触发。看[转播](http://localhost:3000/?driver=63&t=2963.2&camera=tv&pip=0)会听到跨车手的转播精选，看[车手视角](http://localhost:3000/?driver=3&t=2929.3&camera=tcam&pip=0)只自动收听跟拍车手的公开录音。
-- 按 `R` 或点「比赛数据 → 时刻 → TR 无线电」打开记录。在“比赛时间”输入 `44:05`、`00:44:04.930` 或发车后秒数，回车跳到当前频道最接近的通话起点。按 `[` 和 `]` 切换上一段、下一段。点击时间轴的车队色短线也能同步播放。
-- 正赛条目、播放三角和“画面播放”都联动比赛。点“单听”、拖动音频波形或选听译句子暂停比赛，独立播放录音。赛前赛后仅供单听。
+先坐进 3 号赛车，盯住前方的梅赛德斯。出 16 号弯后，点计时塔上的 **RUS**，按 <kbd>L</kbd> 从拉塞尔的车头前方回看红牛追近的过程。
 
-主动点播或在通话中继续播放时，回放等原声就绪，并按音频进度推进这一小段。若加载失败，继续播放画面与字幕，可以点无线电卡片重试。
+[![巴库终点直道的转播镜头，拉塞尔与维斯塔潘冲向终点](docs/baku-finish.jpg)](http://localhost:3000/?driver=63&camera=tv&t=5881.25&pip=0)
 
-目前可查到 23 段正赛录音及赛前、赛后各 4 段，未覆盖所有车手的全部通信。14 段转播精选依据同期文字直播重建，按 OpenF1 的公开时间对齐，实际播出片段和时刻可能有出入。原声需要联网，听译可离线阅读。[来源、按时间定位及验证](docs/RADIO.md)
+<p align="center"><sub>冲线前 0.893 秒 · 308 km/h · 本地启动后点图回看</sub></p>
 
-![拉塞尔第 25 圈通话与画面](docs/V12-cockpit.jpg)
-![转播中显示其他车手的通话](docs/V12-TV.jpg)
+## 快速启动
 
-![通话间隙的回放界面](docs/V12-idle.jpg)
-
-## 巴库街景与赛道
-
-- 按巴库城市建筑轮廓放置 1,463 个建筑体，加入石拱券、柱式、金属阳台、木封窗和坡屋顶。11,253 个构件在浏览器中按距离筛选和批量绘制。
-- 城堡段增加矮石墙、波形护栏、入口处的断续标线和路边商铺。制动区增加路肩、距离牌，直道细化护网、排水口和广告墙。全景中里海浅水带沿岸线变化。
-- 根据 22 辆赛车的拟合走线和制动遥测估算橡胶沉积。未修改比赛结果、计时和赛车运动数据。建筑高度、装饰、赛道设施和磨痕均存在估算，详见[环境制作记录](docs/ENVIRONMENT.md)。
-
-## 参考与致谢
-
-本项目在赛车建模、转播机位和回放交互设计上参考了 **Osada（@osadavc）** 的 F1 赛事回放作品。根据项目所有者确认的许可，巴库街区复用了作者的 Python 建模函数和护网分段逻辑，特此致谢。
-
-## 回放操作
-
-- TR 默认「随镜头」。R 打开记录，可以单听、看听译稿和查看直播记录出处。切换机位不会改变比赛进度。可在 TR 面板关闭自动播放，在设置中单独调节音量。
-
-- 左侧英文计时塔包含 22 行和 11 支车队标志。点击车手跟拍，用左下角的按钮在 To leader、Interval 与 Tyre age 之间切换。
-- 底部四组透明玻璃控件支持键盘焦点。空格控制播放，拖拽时间轴或点击事件标记跳转。点击比赛数据查看逐圈、胎况、进站和最终成绩。
-- 按 7 使用电视转播，U 切换无人机，L 切换长镜头，8 切换航拍，0 打开赛道全景。独立机位可持续跟拍。O 开关画中画。
-
-## 运行
-
-建议使用 Node.js 24、Git 和支持 WebGL 2 的桌面浏览器。巴库正赛数据、街区与地标已预先生成，播放无需安装 Blender 或重新采集数据。
+使用 **Node.js 24**、**Git** 和支持 **WebGL 2** 的桌面浏览器。巴库赛道和比赛数据已经准备好，观看回放无需安装 Blender。
 
 ```sh
+git clone --depth 1 https://github.com/JalanRajah/Formula-2026Baku.git
+cd Formula-2026Baku
 npm ci
 npm run dev
 ```
 
-首次执行 `npm run dev` 或 `npm run build` 时，脚本通过 Git 联网获取固定版本的车队模型、涂装、引擎素材和建模依赖，并按 [校验清单](scripts/assets.lock.json) 逐项核对 SHA-256。后续构建复用本地文件。已有对应版本的完整上游工作区时，可以设置 `BAKU_ASSET_SOURCE` 指向该目录。无线电原声在播放时另行联网加载。
+**[▶ 打开回放](http://localhost:3000/)** · [从发车开始](http://localhost:3000/?driver=63&camera=tv&t=0) · [直达最后一圈](http://localhost:3000/?driver=3&camera=tcam&t=5774.913&pip=0)
 
-在浏览器打开 [本地回放](http://localhost:3000/) 或 [第 13 圈车载](http://localhost:3000/?driver=3&t=1365.75&camera=tcam&pip=0)。点击播放后可启用声音。
+首次启动或构建会通过 Git 联网获取固定版本的赛车、涂装、引擎素材和建模依赖，并按[清单](scripts/assets.lock.json)逐项校验 SHA-256。之后复用本地文件。已有对应版本的完整上游工作区时，可将 `BAKU_ASSET_SOURCE` 指向该目录。
 
-| 命令 | 用途 |
-| --- | --- |
-| `npm run assets` | 单独获取并校验车队、声音与建模依赖 |
-| `npm run build` | 执行 TypeScript 检查，生成静态目录 `dist/` |
-| `npm run preview` | 在本地检查静态构建 |
-| `npm run offline` | 生成可直接打开的单文件回放 `media/Baku-26.html` |
-| `npm run models` | 用 Blender 4.3 重建基础赛车和地标。地标模块位于 `scripts/mesh/` |
-| `npm run models:street` | 从已有地理数据重建街景构件、护网布局和路面属性 |
-| `npm run models:city` | 重建上述资源，另导出含立面和街区的 Blender 工程 |
-| `npm run test:environment` | 检查场景尺寸、赛道净空、护网和路面 |
-| `npm run test:compare` | 检查同机位对比页的切换、键盘和跳转 |
-| `npm run data:radio` | 从 OpenF1 和 F1 官方音源重建通话索引与音量轮廓 |
-| `npm run test:radio` | 检查无线电时钟、字幕、按需播放与断网降级 |
-| `npm run data` | 通过网络或 F1_CACHE 缓存重新生成计时、走线和分析数据，覆盖已有数据 |
+## 比赛时刻
 
-静态服务器应从站点根目录提供 `dist/` 的全部文件，使用 HTTPS 或 localhost 以便加载音频工作线程。Vercel 配置使用 Vite，已关闭来自 Git 的自动部署。离线网页、缓存和验收截图目录由本地构建生成。
+启动本地服务后，点击时间，按 <kbd>空格</kbd> 播放。想看清一次转向或过线，拖动时间轴时把鼠标向上移，便可精细定位。
+
+| 比赛时间 | 跟拍与机位 | 看点 |
+| :--- | :--- | :--- |
+| [`00:22:45.750`](http://localhost:3000/?driver=3&camera=tcam&t=1365.75&pip=0) | **VER** · 车载 | 第 13 圈，沿旧城墙穿过 8 至 12 号弯。留意连续转向时前轮与护栏的距离。 |
+| [`00:44:04.930`](http://localhost:3000/?driver=63&camera=cockpit&t=2644.93) | **RUS** · 驾驶舱 | 第 25 圈，拉塞尔向工程师报告右侧轻擦护墙，请求检查轮胎。 |
+| [`00:47:00.000`](http://localhost:3000/?driver=3&camera=map&t=2820&pip=0) | **VER** · 赛道全景 | 拉高视角，对照计时塔看车阵如何分布在旧城和海滨直道。 |
+| [`01:09:38.000`](http://localhost:3000/?driver=63&camera=heli&t=4178&pip=0) | **RUS** · 航拍 | 第二次安全车期间，16 辆车依次通过维修区。只有劳森留下了停车计时。 |
+| [`01:36:14.913`](http://localhost:3000/?driver=3&camera=tcam&t=5774.913&pip=0) | **VER** · 车载 | 拉塞尔率先进入最后一圈。从 3 号车看追击，按 <kbd>7</kbd> 切入转播。 |
+
+**前三名**　① George Russell `1:38:02.143`　 ·　② Max Verstappen `+0.196`　 ·　③ Isack Hadjar `+10.704`
+
+## 车队无线电
+
+| [![拉塞尔驾驶舱中显示请求检查轮胎的通话](docs/V12-cockpit.jpg)](http://localhost:3000/?driver=63&camera=cockpit&t=2646.79) | [![转播镜头跟拍拉塞尔，同时播出维斯塔潘的无线电](docs/V12-TV.jpg)](http://localhost:3000/?driver=63&camera=tv&t=2963.2&pip=0) |
+| :--- | :--- |
+| **车手频道 · 44:06**　切到驾驶舱、车载或独立跟拍机位，只听当前车手的公开录音。 | **转播频道 · 49:23**　镜头跟着拉塞尔，此刻听到的却是维斯塔潘对软胎寿命的判断。 |
+
+有人开口，车手名、队徽、声波和字幕随之出现。通话时引擎与环境声自动降低，话音停下，弹窗收起。按 <kbd>R</kbd> 输入比赛时间查找通话，也可以单听、逐句回放或切换中英文字幕。
+
+公开录音包括 **23 段正赛通话**，以及赛前、赛后各 4 段。转播频道从正赛通话中选取 14 段，依据同期文字直播和 OpenF1 发布时间重建，实际播出内容和时间可能有差异。原声按需联网加载，听译稿可离线阅读。
+
+[逐段收听索引](docs/RADIO-TIMES.md)　·　[时间对齐与来源](docs/RADIO.md)　·　[引擎和空间音效](docs/SOUND.md)
+
+## 机位与操作
+
+点击左侧计时塔中的车手即可跟拍。按 <kbd>7</kbd> 让导播根据路段切镜，或选 <kbd>U</kbd>、<kbd>L</kbd>、<kbd>8</kbd> 持续跟车。打开画中画后，点击小窗可交换主副视角。
+
+| 操作 | 快捷键 |
+| :--- | :--- |
+| 驾驶舱 / 头盔 / 车载 / 车鼻 / 后视 / 尾随 | <kbd>1</kbd> 至 <kbd>6</kbd> |
+| 转播 / 航拍 / 环绕 / 赛道全景 | <kbd>7</kbd> / <kbd>8</kbd> / <kbd>9</kbd> / <kbd>0</kbd> |
+| 无人机 / 长镜头 / 画中画 | <kbd>U</kbd> / <kbd>L</kbd> / <kbd>O</kbd> |
+| 播放或暂停 / 前后 5 秒 / 切换车手 | <kbd>空格</kbd> / <kbd>←</kbd> <kbd>→</kbd> / <kbd>↑</kbd> <kbd>↓</kbd> |
+| 减速 / 加速（0.25× 到 64×） | <kbd>−</kbd> / <kbd>+</kbd> |
+| 关键时刻 / 比赛数据 / 无线电记录 | <kbd>J</kbd> / <kbd>D</kbd> / <kbd>R</kbd> |
+| 上一段或下一段通话 / 静音 | <kbd>[</kbd> <kbd>]</kbd> / <kbd>M</kbd> |
+| 隐藏界面 / 全屏 / 帮助 | <kbd>H</kbd> / <kbd>F</kbd> / <kbd>?</kbd> |
 
 ## 工程与数据
 
-- [验收命令与实测范围](docs/VALIDATION.md) · [比赛计时](docs/TIMING.md) · [走线与全景](docs/DRIVING.md)
-- [导播与机位](docs/DIRECTOR.md) · [街区与 Blender](docs/STREETS.md) · [声音](docs/SOUND.md)
-- [来源、许可及模型接口](docs/SOURCES.md) · [第三方声明](public/NOTICE.txt)
+**比赛计时**来自 OpenF1 场次 `11377`，结合 FIA 逐圈计时和排名表校正。计时塔显示最新公布的实时差距，完赛后切换到含罚时的最终分类。定位经重采样、拟合与插值，横向走线、方向盘角度和部分车距为估算值。
 
-项目所有者已确认取得 Osada 的使用许可。上游原始素材作为构建依赖单独获取，许可范围见 [NOTICE](public/NOTICE.txt)。本仓库不授予第三方素材的再分发权。打包后的网页会包含本地素材，公开托管前请确认相关权利。
+**巴库街区**按 OpenStreetMap 轮廓布置了 1,463 栋建筑。Blender 和 Python 生成石拱、阳台、木封窗和护网，浏览器按距离筛选 11,253 个立面构件。路面的橡胶痕迹根据走线与制动遥测估算。可在本地打开[同机位街景对比](http://localhost:3000/compare.html#approach)，拖动分隔线查看改造前后。
 
-本工程为非商业车迷作品。OpenF1 场次 11377 的衍生比赛数据按 CC BY-NC-SA 4.0 共享，独立街区数据库归功于 OpenStreetMap 贡献者并遵循 ODbL 1.0。车队标志用于识别参赛车队。底栏采用 [Liquid Glass Button Group](https://liquidglass.onemorethink.dev/r/button-group.json)，保留 [MIT 声明](src/components/liquid-glass/LICENSE) 及相关依赖许可。
+[比赛计时](docs/TIMING.md)　·　[车手走线](docs/DRIVING.md)　·　[导播逻辑](docs/DIRECTOR.md)　·　[巴库街景](docs/STREETS.md)　·　[环境建模](docs/ENVIRONMENT.md)　·　[验收记录](docs/VALIDATION.md)
 
-## 可编辑工程
+<details>
+<summary><strong>静态构建、单文件回放与部署</strong></summary>
 
-立面原型和实例保存在 `media/Baku-Fronts.blend`。街区总装与赛道设备分别保存在 `media/Baku-Streets.blend` 和 `media/Baku-service.blend`。若需从车队资源生成可编辑的模型集合，先运行 `npm ci` 和 `npm run assets`，再使用 `blender -b --factory-startup --python-exit-code 1 -P scripts/editor.py`。安装时保留 `public/models/cars/`、`public/audio/` 和 `src/teamcars.ts`。
+| 命令 | 用途 |
+| --- | --- |
+| `npm run assets` | 单独获取并校验上游依赖 |
+| `npm run build` | 检查 TypeScript 并生成 `dist/` |
+| `npm run preview` | 本地预览构建结果 |
+| `npm run offline` | 生成可直接打开的 `media/Baku-26.html`，无线电原声仍需联网 |
+
+静态托管时，将 `dist/` 的全部内容放在站点根目录。音频工作线程需要 HTTPS 或 localhost。[Vercel 配置](vercel.json)已关闭 Git 自动部署。构建产物包含本地素材，公开托管前请确认相关授权。
+
+</details>
+
+<details>
+<summary><strong>Blender 工程、数据重建与测试</strong></summary>
+
+打开 [街区总装](media/Baku-Streets.blend)、[立面原型](media/Baku-Fronts.blend) 或 [赛道设备](media/Baku-service.blend)。重建时请准备 Blender 4.3、[Python 依赖](scripts/requirements.txt) 和 `npm run assets` 获取的素材。
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run models` | 重建基础赛车和地标 |
+| `npm run models:street` | 重建街景、护网和路面属性 |
+| `npm run models:city` | 重建街区并导出 Blender 工程 |
+| `npm run data` | 联网或使用 `F1_CACHE` 缓存重建比赛数据，会覆盖现有计时、走线和分析文件 |
+| `npm run data:radio` | 重建无线电索引和音量轮廓 |
+| `npm test` | 验证比赛数据、逐圈计时和最终分类 |
+| `npm run test:radio` | 验证频道、字幕、时钟和断网降级 |
+| `npm run test:environment` / `npm run test:compare` | 检查赛道净空、街景和对比页 |
+
+生成可编辑的车队模型集合 `media/Baku-26-paddock.blend` 时，在仓库根目录执行以下命令。
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P scripts/editor.py
+```
+
+</details>
+
+## 致谢与许可
+
+感谢 **Osada（@osadavc）**。本项目的赛车建模、转播机位与交互设计参考了他的 F1 回放作品，并在项目所有者确认的授权范围内复用车队素材、引擎音色、Python 建模函数与护网分段逻辑。上游原始素材作为构建依赖获取，本仓库不授予第三方素材的再分发权。
+
+- 正赛衍生数据来自 [OpenF1](https://openf1.org/)，按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 共享。
+- 城市轮廓与封面底图 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，地理数据库适用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。
+- 底栏采用 [Liquid Glass Button Group](https://liquidglass.onemorethink.dev/r/button-group.json)，保留 [MIT 声明](src/components/liquid-glass/LICENSE)。封面字形使用 [Saira](src/fonts/LICENSE-saira.txt)。
+
+Formula View 是非商业车迷作品，与 Formula 1、FIA 及参赛车队无隶属关系。标志及商标归各自权利人所有。详见[数据与建模来源](docs/SOURCES.md)及[第三方声明](public/NOTICE.txt)。
