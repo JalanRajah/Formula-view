@@ -1,0 +1,353 @@
+:root {
+  --bar-h: 59px;
+}
+#hud #transport {
+  --ink: #f7f8fc;
+  --strip: #171923;
+  position: absolute;
+  inset: auto var(--edge) var(--edge);
+  height: var(--bar-h);
+  background: var(--strip);
+  border-radius: 0;
+  padding: 0 7px;
+  border: none;
+  box-shadow: 0 8px 29px #04050c52;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink);
+  font: 600 15px/1.2 var(--ui);
+  font-stretch: 108%;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+}
+#transport > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 38px;
+  height: 42px;
+  background: transparent;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+#transport > button svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.25px;
+}
+#transport > button:hover,
+#transport > button[aria-expanded='true'],
+#hud.inspect #transport #stats {
+  background: #303340;
+}
+#transport > button:active {
+  transform: scale(0.97);
+}
+#transport #play {
+  color: white;
+  width: 50px;
+  margin-inline: 2px;
+  background: #d8200f;
+}
+#transport #play:hover {
+  background: #f22e20;
+}
+#transport #play svg {
+  stroke-width: 1.5px;
+  fill: currentColor;
+}
+#transport #rate {
+  width: 58px;
+  font-size: 14px;
+}
+#transport #clock {
+  font: inherit;
+  margin: 0;
+  flex: none;
+  width: 78px;
+  white-space: nowrap;
+  text-align: right;
+}
+#transport #time {
+  font-weight: 650;
+}
+#transport #camera {
+  width: 137px;
+}
+#transport #cameraIcon {
+  display: inline-flex;
+}
+#transport #camera > svg:last-child {
+  width: 14px;
+}
+#transport #camera[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+#transport #stats {
+  width: 113px;
+}
+#transport #scrub {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  margin: 0 19px 0 16px;
+  user-select: none;
+  touch-action: none;
+}
+#transport #rail {
+  position: absolute;
+  inset: 23px 0 auto;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 0;
+}
+#transport #elapsed {
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  background: #171923a6;
+}
+#transport #dot {
+  position: absolute;
+  top: 16px;
+  height: 16px;
+  background: white;
+  width: 6px;
+  border: none;
+  border-radius: 0;
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 2px var(--strip);
+  pointer-events: none;
+  transition: width 120ms;
+}
+#transport #scrub:hover #dot {
+  width: 8px;
+}
+#transport #seek {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+#transport #scrub:has(#seek:focus-visible) #rail {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+#transport .lapNumber {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  color: #b0b6c5;
+  font-size: 11.5px;
+  font-weight: 580;
+  line-height: 12px;
+  white-space: nowrap;
+}
+#transport .cautionBand {
+  position: absolute;
+  bottom: 0;
+  height: 12px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  background: #ffcf3f;
+  color: #101218;
+  font-weight: 800;
+  font-size: 10.5px;
+  line-height: 12px;
+}
+#transport .moment {
+  position: absolute;
+  top: 0;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  color: white;
+  background: #d8200f;
+  transform: translateX(-50%);
+  transition: translate 0.15s ease;
+}
+#transport .moment svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.3px;
+}
+#transport .moment.flag {
+  background: #e4e6ee;
+  color: #10121c;
+}
+#transport .moment.fastest {
+  background: #a02be0;
+}
+#transport .moment.pit {
+  background: #343849;
+}
+#transport .moment.safety {
+  background: #ffcf3f;
+  color: #10121c;
+}
+#transport .moment.minor {
+  width: 10px;
+  background: transparent;
+  align-items: end;
+}
+#transport .moment.minor::after {
+  content: '';
+  width: 4px;
+  height: 5px;
+  background: #959aad;
+}
+#transport .moment:is(:hover, :focus-visible) {
+  translate: 0 -2px;
+  filter: brightness(1.2);
+}
+#transport .moment.minor:is(:hover, :focus-visible)::after {
+  background: white;
+}
+#transport #tip {
+  position: absolute;
+  z-index: 5;
+  width: min(216px, 100%);
+  transform: translateX(-50%);
+  bottom: calc(100% + 14px);
+  background: #262936;
+  color: white;
+  padding: 10px;
+  font: 650 14px/1.55 var(--ui);
+  text-align: center;
+  white-space: pre-line;
+  box-shadow: 0 5px 19px #04050c52;
+  pointer-events: none;
+  border-radius: 0;
+}
+#transport #tip::first-line {
+  color: #c3cad9;
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (max-width: 1199px) {
+  #hud #transport {
+    gap: 1px;
+  }
+  #transport > button {
+    width: 34px;
+    gap: 6px;
+  }
+  #transport #play {
+    width: 44px;
+  }
+  #transport #clock {
+    width: 65px;
+    font-size: 14px;
+  }
+  #transport #rate {
+    width: 49px;
+  }
+  #transport #camera {
+    width: 122px;
+  }
+  #transport #stats {
+    width: 99px;
+  }
+}
+@media (max-width: 999px) {
+  #transport #camera,
+  #transport #stats {
+    width: 34px;
+  }
+  #transport #cameraName,
+  #transport #camera > svg:last-child,
+  #transport #stats > span {
+    display: none;
+  }
+}
+@media (max-width: 759px) {
+  :root {
+    --bar-h: 96px;
+  }
+  #hud #transport {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    grid-template-rows: 46px 44px;
+    gap: 2px 0;
+    padding: 0 5px 4px;
+  }
+  #transport #clock {
+    position: absolute;
+    left: 5px;
+    top: 19px;
+    font-size: 13px;
+    width: 58px;
+  }
+  #transport #scrub {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    margin: 0 13px 0 78px;
+  }
+  #transport > button,
+  #transport #play,
+  #transport #rate,
+  #transport #camera,
+  #transport #stats {
+    width: 100%;
+    margin: 0;
+    height: 44px;
+  }
+  #transport .lapNumber,
+  #transport .cautionBand {
+    font-size: 10px;
+  }
+  #transport #tip {
+    font-size: 13px;
+  }
+}
+@media (max-width: 483px) {
+  #hud #transport {
+    grid-template-columns: repeat(8, 1fr);
+  }
+  #transport #info,
+  #transport #hide {
+    display: none;
+  }
+}
+@media (max-width: 379px) {
+  #hud #transport {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  #transport #next,
+  #transport #back {
+    display: none;
+  }
+  #transport .cautionBand {
+    font-size: 9px;
+    letter-spacing: -0.5px;
+  }
+}
+
+#cameraName[data-lens]:not([data-lens=''])::after {
+  content: attr(data-lens);
+  margin-left: 6px;
+  color: #b6becc;
+  font-size: 0.78em;
+  font-weight: 550;
+}
+@media (max-width: 1180px) {
+  #cameraName[data-lens]::after {
+    display: none;
+  }
+}

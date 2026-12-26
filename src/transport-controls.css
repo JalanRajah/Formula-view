@@ -1,0 +1,304 @@
+/* The replay uses plain CSS. Scope the layout and reveal utilities needed by
+   the registry component to the two toolbars, without a global CSS reset. */
+#hud #transport.with-glass {
+  --control: 40px;
+  --rim: 4px;
+  --separation: 10px;
+  --replay-glass: linear-gradient(165deg, #ffffff21, #ffffff05 48%, #e3f3ff13);
+  --replay-optics: blur(3px) saturate(125%) brightness(88%);
+  --replay-edge:
+    inset 0 1px 0 #ffffffb5, inset 0 -1px 0 #ffffff52, inset 1px 0 1px #ffffff6b,
+    inset -1px 0 1px #ffffff45, inset 0 2px 5px #fff2, inset 0 -2px 6px #09142329, 0 2px 8px #050a1640;
+  --replay-text: 0 1px 3px #020613c9, 0 0 1px #0206138c;
+  display: flex;
+  align-items: center;
+  gap: var(--separation);
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+#transport.with-glass > * {
+  pointer-events: auto;
+}
+#transport .replay-controls,
+#transport .replay-controls [role='toolbar'],
+#transport .replay-controls [data-glass-host],
+#transport .replay-controls .inline-flex,
+#transport .replay-mark {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+#transport .replay-tools {
+  gap: var(--separation);
+}
+#transport .replay-controls [data-glass-host] {
+  isolation: isolate;
+  position: relative;
+  padding: var(--rim);
+  border-radius: 999px;
+  white-space: nowrap;
+  user-select: none;
+  color: #fff;
+}
+/* Sample the live track through the browser compositor. The SDK canvas adds
+   lens motion and highlights, independently of the opaque labels and icons. */
+#transport .replay-controls [data-glass-ready] > canvas {
+  opacity: 0.14;
+}
+#transport .replay-controls [data-glass-ready]::before {
+  position: absolute;
+  content: '';
+  pointer-events: none;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -2;
+}
+#transport .replay-timeline,
+#transport .replay-controls [data-glass-host]:not([data-glass-ready]),
+#transport .replay-controls [data-glass-ready]::before {
+  background: var(--replay-glass);
+  box-shadow: var(--replay-edge);
+  -webkit-backdrop-filter: var(--replay-optics);
+  backdrop-filter: var(--replay-optics);
+}
+#hud #transport .replay-controls button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--control);
+  min-width: var(--control);
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 999px;
+  color: inherit;
+  font: 620 14px/1 var(--ui);
+  text-shadow: var(--replay-text);
+  white-space: nowrap;
+  touch-action: manipulation;
+  box-shadow: none;
+}
+#hud #transport .replay-controls button:focus-visible {
+  outline: 2px solid #87cfff;
+  outline-offset: -1px;
+}
+#hud #transport .replay-controls button[aria-expanded='true'],
+#hud.inspect #transport:not(:has(#stats[aria-expanded='true'])) #info {
+  color: #81f2d4;
+}
+#transport .replay-controls [role='separator'] {
+  background: currentColor;
+  opacity: 0.48;
+  height: 19px;
+  width: 1px;
+  margin-inline: 4px;
+  flex: none;
+}
+#transport .replay-controls svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+  stroke-width: 2.1;
+  filter: drop-shadow(0 1px 1.5px #020714a6);
+}
+#hud #transport .replay-controls #play svg {
+  border-radius: 50%;
+  width: calc(var(--control) - 4px);
+  height: calc(var(--control) - 4px);
+  box-sizing: border-box;
+  padding: 9px;
+  color: white;
+  background: #ec281c;
+  filter: none;
+  box-shadow:
+    inset 0 1px 2px #ffffff42,
+    0 2px 6px #45030042;
+}
+#hud #transport .replay-controls #rate {
+  min-width: calc(var(--control) + 6px);
+  font-weight: 690;
+  font-variant-numeric: tabular-nums;
+}
+#hud #transport .replay-controls #camera {
+  padding-inline: 14px;
+}
+#transport .replay-controls #camera .replay-mark svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.2s;
+}
+#transport #camera[aria-expanded='true'] .replay-mark svg {
+  transform: rotate(180deg);
+}
+#transport .replay-controls #stats {
+  --glass-open: 1;
+}
+#transport .replay-controls button.word-action {
+  transition: padding 320ms cubic-bezier(0.4, 0, 0.6, 1);
+}
+#transport .replay-controls .overflow-hidden {
+  display: block;
+  overflow: hidden;
+  transition:
+    width 320ms cubic-bezier(0.4, 0, 0.6, 1),
+    opacity 320ms cubic-bezier(0.4, 0, 0.6, 1);
+}
+#transport .replay-controls .w-max {
+  display: block;
+  width: max-content;
+  padding-inline-start: var(--glass-gap);
+}
+#transport .replay-timeline {
+  min-width: 0;
+  flex: 1;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 28px;
+}
+#transport .replay-timeline #clock {
+  width: 84px;
+  font-size: 15px;
+  position: static;
+  text-align: center;
+  padding-left: 12px;
+  text-shadow: var(--replay-text);
+}
+#transport .replay-timeline #scrub {
+  margin: 0 28px 0 14px;
+}
+#transport .replay-timeline #rail,
+#transport .replay-timeline .cautionBand {
+  border-radius: 3px;
+}
+#transport .replay-timeline #dot {
+  border-radius: 3px;
+}
+#transport .replay-timeline .moment {
+  border-radius: 5px;
+}
+#transport .replay-timeline .lapNumber {
+  color: #fff;
+  text-shadow: var(--replay-text);
+}
+#transport .replay-timeline #tip {
+  border-radius: 12px;
+}
+
+@media (max-width: 1199px) {
+  #hud #transport.with-glass {
+    --separation: 7px;
+    --control: 37px;
+  }
+  #transport .replay-timeline #clock {
+    width: 73px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 999px) {
+  #transport .replay-controls #stats {
+    --glass-open: 0;
+  }
+  #transport .replay-controls #stats > .inline-flex {
+    display: inline-flex;
+  }
+  #hud #transport .replay-controls #camera {
+    padding-inline: 0;
+  }
+  #transport .replay-controls #camera .replay-mark {
+    display: none;
+  }
+}
+@media (max-width: 759px) {
+  #hud #transport.with-glass {
+    --separation: 6px;
+    --control: clamp(34px, calc((100vw - 94px) / 10), 40px);
+    --rim: 3px;
+    padding-top: 52px;
+    justify-content: center;
+  }
+  #transport .replay-timeline {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 48px;
+  }
+  #transport .replay-timeline #scrub {
+    margin: 0 19px 0 11px;
+  }
+  #transport .replay-timeline #clock {
+    width: 70px;
+    font-size: 13px;
+  }
+  #transport .replay-controls [role='separator'] {
+    margin-inline: 2px;
+  }
+}
+/* Keep the SDK's timed label on narrow touch screens without moving a control
+   out from under the finger or taking width from the race timeline. */
+@media (max-width: 899px) {
+  #hud #transport .replay-controls button.word-action {
+    position: relative;
+    padding-inline: 0 !important;
+  }
+  #transport .replay-controls .overflow-hidden {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    background: #121824f5;
+    line-height: 30px;
+    border-radius: 10px;
+    pointer-events: none;
+    box-shadow: 0 2px 8px #07091344;
+  }
+  #transport .replay-controls .w-max {
+    padding-inline: 10px;
+  }
+}
+@media (min-width: 600px) and (max-width: 759px) {
+  #hud #transport .replay-controls #stats {
+    --glass-open: 1;
+    padding-inline: 14px !important;
+  }
+  #transport .replay-controls #stats .overflow-hidden {
+    position: static;
+    line-height: inherit;
+    background: none;
+    box-shadow: none;
+  }
+  #transport .replay-controls #stats .w-max {
+    padding-inline: 8px 0;
+  }
+  #hud #transport .replay-controls #camera {
+    padding-inline: 9px;
+  }
+  #transport .replay-controls #cameraName {
+    display: inline;
+  }
+}
+@media (max-width: 483px) {
+  #hud #transport.with-glass {
+    --control: clamp(32px, calc((100vw - 84px) / 8), 40px);
+  }
+  #hud #transport .replay-controls :is(#info, #hide) {
+    display: none;
+  }
+}
+@media (max-width: 349px) {
+  #hud #transport.with-glass {
+    --control: 36px;
+  }
+  #hud #transport .replay-controls :is(#back, #next) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud #transport .replay-controls :is(button.word-action, .overflow-hidden, .replay-mark svg) {
+    transition: none;
+  }
+}

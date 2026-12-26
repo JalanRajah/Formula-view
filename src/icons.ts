@@ -1,0 +1,87 @@
+import {
+  createElement,
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  ChevronUp,
+  ChevronDown,
+  ChevronRight,
+  Volume2,
+  VolumeX,
+  ChartNoAxesColumn,
+  SquareActivity,
+  Flag,
+  Video,
+  Maximize,
+  Minimize,
+  EyeOff,
+  Eye,
+  Settings2,
+  Map,
+  Keyboard,
+  X,
+  CircleHelp,
+  ArrowUpDown,
+  RotateCcw,
+  Timer,
+  Users,
+  PictureInPicture2,
+  Tags,
+  Expand,
+  Sun,
+  Check,
+  ChevronsRight,
+  Camera,
+  MapPin,
+  Info,
+} from 'lucide'
+const glyphs = {
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  ChevronUp,
+  ChevronDown,
+  ChevronRight,
+  Volume2,
+  VolumeX,
+  ChartNoAxesColumn,
+  SquareActivity,
+  Flag,
+  Video,
+  Maximize,
+  Minimize,
+  EyeOff,
+  Eye,
+  Settings2,
+  Map,
+  Keyboard,
+  X,
+  CircleHelp,
+  ArrowUpDown,
+  RotateCcw,
+  Timer,
+  Users,
+  PictureInPicture2,
+  Tags,
+  Expand,
+  Sun,
+  Check,
+  ChevronsRight,
+  Camera,
+  MapPin,
+  Info,
+}
+export type Glyph = keyof typeof glyphs
+export function icon(key: Glyph, size = 18) {
+  const node = createElement(glyphs[key])
+  node.setAttribute('width', String(size))
+  node.setAttribute('height', String(size))
+  if (['Play', 'Pause', 'SkipForward', 'SkipBack'].includes(key)) node.setAttribute('fill', 'currentColor')
+  return node.outerHTML
+}
+export const flag =
+  '<svg class="flag" viewBox="0 0 36 20"><path fill="#04a8db" d="M0 0h36v7H0z"/><path fill="#ec1b36" d="M0 7h36v6.6H0z"/><path fill="#00ae76" d="M0 13.4h36V20H0z"/><circle cx="16.8" cy="10" r="2.75" fill="white"/><circle cx="17.6" cy="10" r="2.2" fill="#ec1b36"/><path fill="white" d="m20.6 8 .5 1.2 1.4.8-1.4.5-.5 1.4-.55-1.4-1.3-.5 1.3-.7z"/></svg>'
+export const logo =
+  '<svg viewBox="0 0 74 32" class="brand"><path fill="#ff203d" d="M0 31 15 6Q18 1 25 1h35l-6 9H28q-5 0-7 4L11 31Zm17 0 9-15q1-2 5-2h20l-6 9H32l-5 8Z"/><path fill="#fff" d="M63 1h11L53 31H36l6-8h6z"/></svg>'

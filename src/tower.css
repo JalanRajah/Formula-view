@@ -1,0 +1,508 @@
+/* Keep the broadcast grid in a single scale. Reserve the inset only for the
+   selected driver so the rest of the screen still receives camera input. */
+#hud #tower {
+  --tw-u: clamp(0.78px, min(100vw / 1500, 100dvh / 875), 1px);
+  --tw-slim: calc(218 * var(--tw-u));
+  --tw-wide: calc(290 * var(--tw-u));
+  --tw-panel: #171923;
+  --tw-black: #0c0d15;
+  --tw-head: calc(49 * var(--tw-u));
+  --tw-lap: calc(35 * var(--tw-u));
+  --tw-foot: calc(30 * var(--tw-u));
+  --tw-status: 0px;
+  --tw-shot: 0px;
+  --tw-rows: 22;
+  --tw-available: calc(100dvh - 2 * var(--edge) - var(--bar-h) - 14px);
+  --tw-room: calc(
+    var(--tw-available) - var(--tw-head) - var(--tw-lap) - var(--tw-status) - var(--tw-foot)
+  );
+  --tw-fit: calc((var(--tw-room) - var(--tw-shot)) / var(--tw-rows));
+  --tw-row: clamp(14px, var(--tw-fit), calc(23.75 * var(--tw-u)));
+  position: absolute;
+  top: var(--edge);
+  left: var(--edge);
+  width: var(--tw-wide);
+  max-height: none;
+  overflow: visible;
+  pointer-events: none;
+  animation: none;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  font: 500 calc(16 * var(--tw-u))/1.04 var(--ui);
+  font-stretch: 108%;
+  font-variant-numeric: tabular-nums;
+  color: #f7f8fc;
+}
+#hud #tower.tw-pip {
+  --tw-shot: calc(137 * var(--tw-u));
+}
+#hud #tower.tw-flag {
+  --tw-status: calc(29 * var(--tw-u));
+}
+#tower .tw-head,
+#tower #foot {
+  width: var(--tw-slim);
+  background: var(--tw-panel);
+  pointer-events: auto;
+}
+#tower #home,
+#tower #laphead {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  gap: 0;
+  background: none;
+  color: inherit;
+}
+#tower #home {
+  height: var(--tw-head);
+  padding-bottom: 1px;
+}
+#tower #home svg {
+  width: calc(104 * var(--tw-u));
+  height: calc(26 * var(--tw-u));
+  color: inherit;
+  margin: 0;
+}
+#tower #laphead {
+  height: calc(var(--tw-lap) + var(--tw-status));
+  flex-direction: column;
+  border-top: 1px solid #e2e8ff24;
+}
+#tower #home:hover,
+#tower #laphead:hover,
+#tower #foot button:hover {
+  background: #fff1;
+}
+#tower #lap {
+  font: 500 calc(19 * var(--tw-u))/1 var(--ui);
+  font-stretch: 111%;
+  display: block;
+  color: inherit;
+  line-height: var(--tw-lap);
+}
+#tower #lap b {
+  font-size: calc(21.5 * var(--tw-u));
+  font-weight: 750;
+}
+#tower #lap small {
+  font-size: inherit;
+  color: #c3c8d6;
+}
+#tower #condition {
+  display: block;
+  margin: 0;
+  width: 100%;
+  height: var(--tw-status);
+  line-height: var(--tw-status);
+  font-size: calc(16 * var(--tw-u));
+  background: #f7f8fc;
+  color: #11131c;
+  font-weight: 800;
+}
+#tower.tw-sc #condition {
+  background: #ffcf3f;
+}
+#tower #ranking {
+  width: 100%;
+  overflow: visible;
+  height: calc(var(--tw-used) * var(--tw-row) + var(--tw-shot));
+  position: relative;
+  transition: none;
+  pointer-events: none;
+}
+#tower #ranking .row,
+#tower #ranking .tw-battle,
+#tower .tw-distance {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  position: absolute;
+  inset: 0 auto auto 0;
+  gap: 0;
+  width: var(--tw-slim);
+  height: var(--tw-row);
+  color: #f7f8fc;
+  background: var(--tw-panel);
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-family: inherit;
+  font-stretch: inherit;
+  line-height: 1.04;
+  text-align: center;
+}
+#tower #ranking .row {
+  transition:
+    transform 0.5s cubic-bezier(0.34, 0.86, 0.28, 1),
+    background 0.12s;
+}
+#tower #ranking.jump .row {
+  transition: none;
+}
+#tower #ranking .row:focus-visible,
+#tower #foot button:focus-visible {
+  outline: 2px solid #f09922;
+  z-index: 3;
+}
+#tower #ranking .row:not(.tw-bright):hover {
+  background: #353847;
+}
+#tower #ranking .row > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+#tower #ranking .pos {
+  width: calc(35 * var(--tw-u));
+  background: var(--tw-black);
+  font-weight: 675;
+  font-size: min(calc(15.75 * var(--tw-u)), calc(var(--tw-row) * 0.74));
+}
+#tower #ranking .tw-team {
+  width: calc(39 * var(--tw-u));
+}
+#tower #ranking .tw-team svg {
+  max-width: calc(var(--mark-width, 18) * var(--tw-u));
+}
+#tower [data-team-mark='mercedes'] {
+  --mark-width: 15;
+}
+#tower [data-team-mark='ferrari'] {
+  --mark-width: 13;
+}
+#tower [data-team-mark='haas'] {
+  --mark-width: 16;
+}
+#tower [data-team-mark='williams'] {
+  --mark-width: 19;
+}
+#tower [data-team-mark='audi'] {
+  --mark-width: 26;
+}
+#tower [data-team-mark='aston-martin'] {
+  --mark-width: 30;
+}
+#tower [data-team-mark='cadillac'],
+#tower [data-team-mark='red-bull-racing'] {
+  --mark-width: 23;
+}
+#tower .tw-bright .tw-team:has([data-team-mark='red-bull-racing']) {
+  --team: #5c86c9;
+}
+#tower #ranking .row .tw-driver {
+  justify-content: flex-start;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0;
+  font-size: min(calc(18 * var(--tw-u)), calc(var(--tw-row) * 0.83));
+  font-weight: 760;
+  padding-left: calc(6 * var(--tw-u));
+  color: inherit;
+}
+#tower #ranking .row.tw-bright .tw-driver,
+#tower #ranking .row.tw-full .tw-driver {
+  font-size: calc(15.5 * var(--tw-u));
+  letter-spacing: -0.02em;
+  font-stretch: 100%;
+}
+#tower #ranking .row.selected .tw-driver {
+  font-size: calc(18 * var(--tw-u));
+  font-weight: 700;
+  font-stretch: 108%;
+  letter-spacing: 0;
+}
+@media (min-width: 760px) {
+  #tower #ranking .row:not(.tw-bright) .tw-driver {
+    padding-bottom: calc(1.5 * var(--tw-u));
+  }
+  #tower #ranking .row.tw-long .tw-driver {
+    font-size: calc(16 * var(--tw-u));
+    font-stretch: 100%;
+    letter-spacing: -0.015em;
+  }
+}
+#tower #ranking .row .gap {
+  color: inherit;
+  font: 500 min(calc(15.4 * var(--tw-u)), calc(var(--tw-row) * 0.76))/1 var(--ui);
+  font-stretch: 108%;
+  letter-spacing: 0;
+  padding: 0 calc(6 * var(--tw-u)) 0 0;
+}
+#tower #ranking .row .tw-tyre {
+  width: calc(27 * var(--tw-u));
+  border-radius: 0;
+  color: var(--tw-tire-color);
+  font-size: min(calc(15 * var(--tw-u)), calc(var(--tw-row) * 0.72));
+  font-weight: 750;
+  line-height: 1.04;
+}
+#tower #ranking .row.tw-bright {
+  background: #f7f8fc;
+  color: #15151e;
+}
+#tower #ranking .tw-bright .pos {
+  background: #f7f8fc;
+}
+#tower #ranking .tw-bright .tw-team {
+  background: var(--team);
+}
+#tower #ranking .tw-bright .tw-tyre {
+  background: var(--tw-black);
+}
+#tower #ranking .row.selected {
+  width: var(--tw-wide);
+  z-index: 1;
+}
+#tower #ranking .row.tw-lead .pos {
+  background: #d8200f;
+  color: #fff;
+}
+#tower #ranking .row.out {
+  color: #9298aa;
+  opacity: 1;
+}
+#tower #ranking .row.out .tw-team {
+  opacity: 0.45;
+}
+#tower #ranking .row.out .tw-tyre {
+  visibility: hidden;
+}
+#tower .tw-fast {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: calc(21 * var(--tw-u));
+  color: #fff;
+  background: #a02be0;
+}
+#tower #ranking .tw-battle,
+#tower .tw-distance {
+  align-items: center;
+  font-weight: 750;
+  font-size: calc(15.5 * var(--tw-u));
+}
+#tower #ranking .tw-battle:hover {
+  background: #333644;
+}
+#tower #ranking .tw-battle:hover:after,
+#tower #ranking .tw-battle:focus-visible:after {
+  content: '×';
+  position: absolute;
+  right: 8px;
+  color: #c2c8d8;
+}
+#tower .tw-distance {
+  height: calc(var(--tw-row) * 1.5);
+  font-size: calc(23 * var(--tw-u));
+  font-weight: 730;
+}
+#tower .tw-shot {
+  width: var(--tw-wide);
+  height: var(--tw-shot);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: auto;
+}
+#hud #tower #pip {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  aspect-ratio: auto;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#tower #pip:hover,
+#tower #pip:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+#tower #pip canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#tower #closePip {
+  width: 26px;
+  height: 26px;
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  background: #0d0e15dd;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+#hud #tower .tw-shot:is(:hover, :focus-within) #closePip {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  #hud #tower #closePip {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+#tower #foot {
+  display: flex;
+  border-top: 1px solid #e2e8ff24;
+  height: var(--tw-foot);
+}
+#tower #foot button {
+  width: auto;
+  height: 100%;
+  flex: 1;
+  gap: 5px;
+  font-weight: 610;
+  font-size: max(11px, calc(12.5 * var(--tw-u)));
+  color: #c3c8d6;
+}
+#tower #foot button + button {
+  border-left: 1px solid #e2e8ff24;
+}
+#tower #compact[aria-expanded='false'] svg {
+  transform: rotate(180deg);
+}
+#tower #delta:disabled {
+  cursor: default;
+}
+#tower.short #ranking,
+#tower.short #foot {
+  display: none;
+}
+@media (min-width: 760px) and (max-height: 669px) {
+  #tower:not(.tw-pip) #ranking {
+    pointer-events: auto;
+    max-height: var(--tw-room);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+  #tower:not(.tw-pip) #ranking .row.selected .tw-fast {
+    left: 0;
+    top: 0;
+    width: 4px;
+    overflow: hidden;
+  }
+}
+@media (max-width: 759px) {
+  #hud #tower {
+    width: auto;
+    right: var(--edge);
+    --tw-status: 0px;
+  }
+  #tower .tw-head {
+    width: max-content;
+    height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  #tower #home {
+    width: 76px;
+    height: 44px;
+  }
+  #tower #home svg {
+    width: 58px;
+    height: auto;
+  }
+  #tower #laphead {
+    height: 44px;
+    border-left: 1px solid #ffffff23;
+    border-top: 0;
+    flex-direction: row;
+    width: auto;
+    padding: 0 9px;
+    gap: 6px;
+  }
+  #tower #lap {
+    font-size: 13px;
+    line-height: 1;
+  }
+  #tower #lap b {
+    font-size: 16px;
+  }
+  #tower #lap small {
+    font-size: 12px;
+  }
+  #tower #condition {
+    width: auto;
+    font-size: 12px;
+    height: 21px;
+    line-height: 21px;
+    padding: 0 5px;
+  }
+  #tower:not(.short) #ranking {
+    display: flex;
+    position: fixed;
+    inset: auto var(--edge) calc(var(--edge) + var(--bar-h) + var(--card-h, 52px) + 12px) var(--edge);
+    pointer-events: auto;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    touch-action: pan-x;
+    width: auto;
+    height: 45px;
+    gap: 1px;
+    background: #242736ee;
+    opacity: 0.98;
+    overscroll-behavior-x: contain;
+  }
+  #tower #ranking .row,
+  #tower #ranking .row.selected {
+    display: grid;
+    grid-template-columns: 23px 35px 39px 18px;
+    grid-template-rows: 1fr 1fr;
+    position: relative;
+    transform: none !important;
+    width: 115px;
+    height: 45px;
+    flex-shrink: 0;
+    transition: none;
+  }
+  #tower #ranking .row .pos {
+    font-size: 13px;
+    grid-row: span 2;
+    width: 23px;
+  }
+  #tower #ranking .row .tw-team {
+    width: 35px;
+    grid-row: span 2;
+  }
+  #tower #ranking .row .tw-driver,
+  #tower #ranking .row.selected .tw-driver {
+    font-size: 14px;
+    align-self: end;
+    padding-left: 3px;
+  }
+  #tower #ranking .row .gap {
+    font-size: 12px;
+    grid-column: 3/5;
+    padding: 0;
+    grid-row: 2;
+    justify-content: center;
+  }
+  #tower #ranking .row .tw-tyre {
+    font-size: 12px;
+    width: 18px;
+    grid-column: 4;
+    grid-row: 1;
+  }
+  #tower #ranking .row .tw-fast,
+  #tower #foot,
+  #hud.inspect #tower {
+    display: none;
+  }
+}
