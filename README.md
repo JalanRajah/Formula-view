@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="#快速启动">快速启动</a> · <a href="#比赛时刻">看点</a> · <a href="#车队无线电">无线电</a> · <a href="#机位与操作">机位</a> · <a href="#工程与数据">工程</a>
+  <a href="https://jalanrajah.github.io/Formula-2026Baku/"><strong>▶ 在线回放</strong></a> · <a href="#比赛时刻">看点</a> · <a href="#车队无线电">无线电</a> · <a href="#机位与操作">机位</a> · <a href="#工程与数据">工程</a>
 </p>
 
 ## 最后一圈，追回 0.710 秒
@@ -15,42 +15,33 @@
 
 先坐进 3 号赛车，盯住前方的梅赛德斯。出 16 号弯后，点计时塔上的 **RUS**，按 <kbd>L</kbd> 从拉塞尔的车头前方回看红牛追近的过程。
 
-[![巴库终点直道的转播镜头，拉塞尔与维斯塔潘冲向终点](docs/baku-finish.jpg)](http://localhost:3000/?driver=63&camera=tv&t=5881.25&pip=0)
+[![巴库终点直道的转播镜头，拉塞尔与维斯塔潘冲向终点](docs/baku-finish.jpg)](https://jalanrajah.github.io/Formula-2026Baku/?driver=63&camera=tv&t=5881.25&pip=0)
 
-<p align="center"><sub>冲线前 0.893 秒 · 308 km/h · 本地启动后点图回看</sub></p>
+<p align="center"><sub>冲线前 0.893 秒 · 308 km/h · 点击画面回看冲线</sub></p>
 
-## 快速启动
+## 在线观赛
 
-使用 **Node.js 24**、**Git** 和支持 **WebGL 2** 的桌面浏览器。巴库赛道和比赛数据已经准备好，观看回放无需安装 Blender。
+**[▶ 打开完整回放](https://jalanrajah.github.io/Formula-2026Baku/)** · [从发车开始](https://jalanrajah.github.io/Formula-2026Baku/?driver=63&camera=tv&t=0) · [直达最后一圈](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&camera=tcam&t=5774.913&pip=0)
 
-```sh
-git clone --depth 1 https://github.com/JalanRajah/Formula-2026Baku.git
-cd Formula-2026Baku
-npm ci
-npm run dev
-```
-
-**[▶ 打开回放](http://localhost:3000/)** · [从发车开始](http://localhost:3000/?driver=63&camera=tv&t=0) · [直达最后一圈](http://localhost:3000/?driver=3&camera=tcam&t=5774.913&pip=0)
-
-首次启动或构建会通过 Git 联网获取固定版本的赛车、涂装、引擎素材和建模依赖，并按[清单](scripts/assets.lock.json)逐项校验 SHA-256。之后复用本地文件。已有对应版本的完整上游工作区时，可将 `BAKU_ASSET_SOURCE` 指向该目录。
+使用支持 **WebGL 2** 的桌面浏览器即可观看，无需安装软件。首次打开需要加载赛车和赛道资源。按 <kbd>空格</kbd> 开始播放，点击左侧计时塔切换跟拍车手。
 
 ## 比赛时刻
 
-启动本地服务后，点击时间，按 <kbd>空格</kbd> 播放。想看清一次转向或过线，拖动时间轴时把鼠标向上移，便可精细定位。
+点击时间直达对应车手与机位。想看清一次转向或过线，拖动时间轴时把鼠标向上移，便可精细定位。
 
 | 比赛时间 | 跟拍与机位 | 看点 |
 | :--- | :--- | :--- |
-| [`00:22:45.750`](http://localhost:3000/?driver=3&camera=tcam&t=1365.75&pip=0) | **VER** · 车载 | 第 13 圈，沿旧城墙穿过 8 至 12 号弯。留意连续转向时前轮与护栏的距离。 |
-| [`00:44:04.930`](http://localhost:3000/?driver=63&camera=cockpit&t=2644.93) | **RUS** · 驾驶舱 | 第 25 圈，拉塞尔向工程师报告右侧轻擦护墙，请求检查轮胎。 |
-| [`00:47:00.000`](http://localhost:3000/?driver=3&camera=map&t=2820&pip=0) | **VER** · 赛道全景 | 拉高视角，对照计时塔看车阵如何分布在旧城和海滨直道。 |
-| [`01:09:38.000`](http://localhost:3000/?driver=63&camera=heli&t=4178&pip=0) | **RUS** · 航拍 | 第二次安全车期间，16 辆车依次通过维修区。只有劳森留下了停车计时。 |
-| [`01:36:14.913`](http://localhost:3000/?driver=3&camera=tcam&t=5774.913&pip=0) | **VER** · 车载 | 拉塞尔率先进入最后一圈。从 3 号车看追击，按 <kbd>7</kbd> 切入转播。 |
+| [`00:22:45.750`](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&camera=tcam&t=1365.75&pip=0) | **VER** · 车载 | 第 13 圈，沿旧城墙穿过 8 至 12 号弯。留意连续转向时前轮与护栏的距离。 |
+| [`00:44:04.930`](https://jalanrajah.github.io/Formula-2026Baku/?driver=63&camera=cockpit&t=2644.93) | **RUS** · 驾驶舱 | 第 25 圈，拉塞尔向工程师报告右侧轻擦护墙，请求检查轮胎。 |
+| [`00:47:00.000`](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&camera=map&t=2820&pip=0) | **VER** · 赛道全景 | 拉高视角，对照计时塔看车阵如何分布在旧城和海滨直道。 |
+| [`01:09:38.000`](https://jalanrajah.github.io/Formula-2026Baku/?driver=63&camera=heli&t=4178&pip=0) | **RUS** · 航拍 | 第二次安全车期间，16 辆车依次通过维修区。只有劳森留下了停车计时。 |
+| [`01:36:14.913`](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&camera=tcam&t=5774.913&pip=0) | **VER** · 车载 | 拉塞尔率先进入最后一圈。从 3 号车看追击，按 <kbd>7</kbd> 切入转播。 |
 
 **前三名**　① George Russell `1:38:02.143`　 ·　② Max Verstappen `+0.196`　 ·　③ Isack Hadjar `+10.704`
 
 ## 车队无线电
 
-| [![拉塞尔驾驶舱中显示请求检查轮胎的通话](docs/V12-cockpit.jpg)](http://localhost:3000/?driver=63&camera=cockpit&t=2646.79) | [![转播镜头跟拍拉塞尔，同时播出维斯塔潘的无线电](docs/V12-TV.jpg)](http://localhost:3000/?driver=63&camera=tv&t=2963.2&pip=0) |
+| [![拉塞尔驾驶舱中显示请求检查轮胎的通话](docs/V12-cockpit.jpg)](https://jalanrajah.github.io/Formula-2026Baku/?driver=63&camera=cockpit&t=2646.79) | [![转播镜头跟拍拉塞尔，同时播出维斯塔潘的无线电](docs/V12-TV.jpg)](https://jalanrajah.github.io/Formula-2026Baku/?driver=63&camera=tv&t=2963.2&pip=0) |
 | :--- | :--- |
 | **车手频道 · 44:06**　切到驾驶舱、车载或独立跟拍机位，只听当前车手的公开录音。 | **转播频道 · 49:23**　镜头跟着拉塞尔，此刻听到的却是维斯塔潘对软胎寿命的判断。 |
 
@@ -79,21 +70,33 @@ npm run dev
 
 **比赛计时**来自 OpenF1 场次 `11377`，结合 FIA 逐圈计时和排名表校正。计时塔显示最新公布的实时差距，完赛后切换到含罚时的最终分类。定位经重采样、拟合与插值，横向走线、方向盘角度和部分车距为估算值。
 
-**巴库街区**按 OpenStreetMap 轮廓布置了 1,463 栋建筑。Blender 和 Python 生成石拱、阳台、木封窗和护网，浏览器按距离筛选 11,253 个立面构件。路面的橡胶痕迹根据走线与制动遥测估算。可在本地打开[同机位街景对比](http://localhost:3000/compare.html#approach)，拖动分隔线查看改造前后。
+**巴库街区**按 OpenStreetMap 轮廓布置了 1,463 栋建筑。Blender 和 Python 生成石拱、阳台、木封窗和护网，浏览器按距离筛选 11,253 个立面构件。路面的橡胶痕迹根据走线与制动遥测估算。打开[同机位街景对比](https://jalanrajah.github.io/Formula-2026Baku/compare.html#approach)，拖动分隔线查看改造前后。
 
 [比赛计时](docs/TIMING.md)　·　[车手走线](docs/DRIVING.md)　·　[导播逻辑](docs/DIRECTOR.md)　·　[巴库街景](docs/STREETS.md)　·　[环境建模](docs/ENVIRONMENT.md)　·　[验收记录](docs/VALIDATION.md)
 
 <details>
-<summary><strong>静态构建、单文件回放与部署</strong></summary>
+<summary><strong>开发环境、单文件回放与 GitHub Pages 部署</strong></summary>
+
+开发和构建使用 **Node.js 24** 与 **Git**。赛道及比赛数据已预先生成，无需安装 Blender。
+
+```sh
+git clone --depth 1 https://github.com/JalanRajah/Formula-2026Baku.git
+cd Formula-2026Baku
+npm ci
+npm run dev
+```
+
+首次启动或构建会通过 Git 联网获取固定版本的赛车、涂装、引擎素材和建模依赖，并按[清单](scripts/assets.lock.json)逐项校验 SHA-256。之后复用本地文件。已有对应版本的完整上游工作区时，可将 `BAKU_ASSET_SOURCE` 指向该目录。
 
 | 命令 | 用途 |
 | --- | --- |
 | `npm run assets` | 单独获取并校验上游依赖 |
 | `npm run build` | 检查 TypeScript 并生成 `dist/` |
+| `npm run build:pages` | 为 GitHub Pages 构建，使用相对路径加载脚本、样式和字体 |
 | `npm run preview` | 本地预览构建结果 |
 | `npm run offline` | 生成可直接打开的 `media/Baku-26.html`，无线电原声仍需联网 |
 
-静态托管时，将 `dist/` 的全部内容放在站点根目录。音频工作线程需要 HTTPS 或 localhost。[Vercel 配置](vercel.json)已关闭 Git 自动部署。构建产物包含本地素材，公开托管前请确认相关授权。
+GitHub Pages 从 [`gh-pages` 分支](https://github.com/JalanRajah/Formula-2026Baku/tree/gh-pages)的根目录发布。更新站点时运行 `npm run build:pages`，将 `dist/` 内的文件同步至该分支根目录并保留 `.nojekyll`。推送后 GitHub 会自动发布。线上音频工作线程使用 HTTPS。[Vercel 配置](vercel.json)已关闭 Git 自动部署。构建产物包含本地素材，公开托管前请确认相关授权。
 
 </details>
 
