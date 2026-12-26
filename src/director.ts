@@ -174,10 +174,14 @@ function aerial(
   shift.y = 0
   const radius = shift.length()
   if (radius > 0.01) shift.multiplyScalar((16 * Math.tanh(radius / 16)) / radius)
+  // At the exit of T4 the south cornice rises 28 m just behind the catch
+  // fence. Bring the helicopter over the road on a 165 m easing ramp,
+  // preserving the compass heading, field of view and continuous take.
+  const overRoofs = 1 - smooth(Math.abs(wrap(s) - 1835), 68, 233)
   const eye = pos
     .clone()
-    .add(shift)
-    .addScaledVector(offshore, 39 + 5 * Math.sin(0.04 * t))
+    .addScaledVector(shift, 1 - 0.52 * overRoofs)
+    .addScaledVector(offshore, (39 + 5 * Math.sin(0.04 * t)) * (1 - 0.48 * overRoofs))
   eye.y += 132 + 12 * Math.sin(cycle * 2) + 5 * Math.cos(0.064 * t)
   // Weight the field gradually so another car entering the shot cannot
   // cause a snap. A lone car gets a tighter lens than a safety-car train.

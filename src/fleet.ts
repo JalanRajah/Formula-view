@@ -1,5 +1,4 @@
-// The team pack is optional. The base player can be built and hosted without
-// access to any third-party car files or the private adapter.
+// Fall back to the bundled generic chassis if the team pack fails at runtime.
 import type { Group, Vector3 } from 'three'
 import type { Driver, State } from './data'
 import { Car, model } from './cars'

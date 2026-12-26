@@ -1,5 +1,6 @@
+import { boardFace, tricolor, marker, pennant, streetSign } from './trackArt'
 import * as T from 'three'
-import { canvas, generator, lettering } from './paint'
+import { canvas, generator } from './paint'
 export function textures() {
   const rnd = generator(1295),
     patina = generator(812)
@@ -182,30 +183,7 @@ export function textures() {
     texture(
       'ad' + i,
       canvas(1024, 128, (c) => {
-        c.fillStyle = bg
-        c.fillRect(0, 0, 1024, 128)
-        c.font =
-          i === 5 || i === 4
-            ? 'bold 80px Georgia'
-            : i === 7
-              ? 'italic 900 106px Barlow'
-              : 'italic 900 76px Barlow'
-        c.fillStyle = ink
-        c.textAlign = 'center'
-        c.textBaseline = 'middle'
-        c.fillText(name, 510, 64, 804)
-        if (i < 4)
-          for (let j = 0; j < 3; j++) {
-            c.fillStyle = ['#18abd2', '#f43556', '#12b67f'][j]
-            c.fillRect(36, 36 + j * 18, 44, 16)
-            c.fillRect(944, 36 + j * 18, 44, 16)
-          }
-        if (i === 7) {
-          c.fillStyle = ink
-          c.fillRect(326, 23, 341, 9)
-          c.fillStyle = bg
-          c.fillRect(326, 34, 341, 5)
-        }
+        boardFace(c, i, name, ink, bg)
         for (let j = 0; j < 3600; j++) {
           c.fillStyle = j % 2 ? '#3a241421' : '#fffffa13'
           c.fillRect(patina() * 1024, patina() * 128, 1 + patina() * 3, 1 + patina() * 1.2)
@@ -230,7 +208,10 @@ export function textures() {
     )
   }
   for (const k of [50, 100, 150, 200])
-    texture('brake' + k, lettering(String(k), '#0b162a', '#ffffff', '900 132px Barlow'))
+    texture(
+      'brake' + k,
+      canvas(384, 256, (c) => marker(c, k))
+    )
   for (let kind = 0; kind < 6; kind++)
     texture(
       'face' + kind,
@@ -332,24 +313,17 @@ export function textures() {
     }),
     true
   )
+  texture('flag', canvas(360, 180, tricolor))
+  texture('pennant', canvas(224, 576, pennant))
   texture(
-    'flag',
-    canvas(360, 180, (c) => {
-      for (let j = 0; j < 3; j++) {
-        c.fillStyle = ['#00a9d7', '#eb1640', '#00ac76'][j]
-        c.fillRect(0, 60 * j, 360, 60)
-      }
-      for (const [x, r, color] of [
-        [169, 26, 'white'],
-        [177, 21, '#eb1640'],
-        [203, 9, 'white'],
-      ] as const) {
-        c.fillStyle = color
-        c.beginPath()
-        c.arc(x, 90, r, 0, tau)
-        c.fill()
-      }
-    })
+    'noEntry',
+    canvas(256, 256, (c) => streetSign(c, true)),
+    true
+  )
+  texture(
+    'noParking',
+    canvas(256, 256, (c) => streetSign(c, false)),
+    true
   )
   dictionary.set('solid', new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }))
   return { dictionary, texture }

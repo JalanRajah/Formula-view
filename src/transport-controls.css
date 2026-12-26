@@ -218,7 +218,7 @@
 @media (max-width: 759px) {
   #hud #transport.with-glass {
     --separation: 6px;
-    --control: clamp(34px, calc((100vw - 94px) / 10), 40px);
+    --control: clamp(32px, calc((100vw - 94px) / 11), 40px);
     --rim: 3px;
     padding-top: 52px;
     justify-content: center;
@@ -260,7 +260,7 @@
     padding-inline: 10px;
   }
 }
-@media (min-width: 600px) and (max-width: 759px) {
+@media (min-width: 668px) and (max-width: 759px) {
   #hud #transport .replay-controls #stats {
     --glass-open: 1;
     padding-inline: 14px !important;
@@ -283,7 +283,7 @@
 }
 @media (max-width: 483px) {
   #hud #transport.with-glass {
-    --control: clamp(32px, calc((100vw - 84px) / 8), 40px);
+    --control: clamp(29px, calc((100vw - 84px) / 9), 40px);
   }
   #hud #transport .replay-controls :is(#info, #hide) {
     display: none;
@@ -291,7 +291,7 @@
 }
 @media (max-width: 349px) {
   #hud #transport.with-glass {
-    --control: 36px;
+    --control: 33px;
   }
   #hud #transport .replay-controls :is(#back, #next) {
     display: none;

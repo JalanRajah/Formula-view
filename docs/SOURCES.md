@@ -7,6 +7,7 @@
 | 依据 | 用途 |
 | --- | --- |
 | [OpenF1 Session 11377](https://api.openf1.org/v1/sessions?session_key=11377) | meeting 1295，circuit 144，2026-09-26 巴库正赛 |
+| [OpenF1 Team Radio](https://api.openf1.org/v1/team_radio?session_key=11377) | 31 条时间索引和官方原声地址，播放时外部读取。听译与近似处理见 [RADIO.md](RADIO.md) |
 | [F1 官方成绩](https://www.formula1.com/en/results/2026/races/1295/azerbaijan/race-result) | 最终分类、积分、博托莱托赛后加罚 |
 | [FIA Race History Chart](https://www.fia.com/sites/default/files/2026_15_aze_f1_r0_timing_racehistorychart_v01.pdf) | 自每位车手的单圈计时累加过线时间 |
 | [FIA Race Lap Chart](https://www.fia.com/sites/default/files/2026_15_aze_f1_r0_timing_racelapchart_v01.pdf) | 独立核对发车顺序及 51 圈过线名次 |
@@ -21,17 +22,19 @@
 
 旧原型见提交 [fccd2bb](https://github.com/JalanRajah/Formula-view/commit/fccd2bbdf6ade844fce841eca7dfd920330307c9)。重建地标所需的 primitives.py 和 landmarks.py 已迁入 `scripts/mesh/`，运行和构建均不再依赖旧原型目录。
 
-参考 [Vegas Replay 源码](https://github.com/osadavc/vegas-gp-2026-replay/tree/7da92b44b1f327f29b22460ae425ff1f592a145b) 和[线上效果](https://vegas-gp-2026-replay.vercel.app/)。检查时仓库根目录无 LICENSE，GitHub 的 license 字段为空。字体目录的 Saira 许可不覆盖项目。下表记录公开基础版本的实现。完整资源版另见项目自带的 [声明](../public/NOTICE.txt)。
+参考 [Vegas Replay 源码](https://github.com/osadavc/vegas-gp-2026-replay/tree/7da92b44b1f327f29b22460ae425ff1f592a145b) 和[线上效果](https://vegas-gp-2026-replay.vercel.app/)。检查时仓库根目录无 LICENSE，GitHub 的 license 字段为空。字体目录的 Saira 许可不覆盖项目。下表记录 V12 的实现。素材归属另见项目自带的 [声明](../public/NOTICE.txt)。
 
 | 模块 | 参考实现观察 | 本版处理 |
 | --- | --- | --- |
 | 数据 | Python 离线构建轨迹与事件，JSON 描述二进制通道 | 重新采集指定场次，FIA 双表校正，独立 5 Hz 采样器 |
-| 建模 | `blender/lib/f1base`、各队构建脚本、车身分区绘制、不同精度 GLB | 独立生成车身截面、悬挂、翼片、Halo、头盔、胎壁与仪表，11 套配色使用同一底盘 |
+| 建模 | `blender/lib/f1base`、各队构建脚本、车身分区绘制、不同精度 GLB | 按固定版本获取车队、头盔、轮胎和涂装资源，使用巴库独立场景与仪表适配。附带通用赛车作为加载失败时的后备 |
 | 画面 | React、Three.js、状态管理、夜景材质、探针、后期、分档渲染 | Vite、TypeScript、Three.js，日间天空、环境反射、局部阴影、分区裁剪和动态分辨率 |
 | 交互 | 机位导演、计时塔、事件条、遥测卡片、画中画、数据抽屉 | 保留相近的布局和快捷键，结合英文计时塔、中文数据抽屉和 React 玻璃控件 |
-| 声音 | 上游 SOUND 文档列有比赛车载、练习起步与赛道录音，另有维修区 WAV 和音频工作线程 | 未取得录音再分发授权。使用 Web Audio 生成引擎谐波、变速箱音、环境噪声、声像和多普勒变化，无配乐 |
+| 声音 | 上游 SOUND 文档列有比赛车载、练习起步与赛道录音，另有维修区 WAV 和音频工作线程 | 使用上游引擎频谱、巴库遥测与 Web Audio 合成动态声音。无线电按需请求官方音源，不随仓库分发录音 |
 
-项目所有者已确认取得作者许可。带有原车队模型的版本单独交付给项目所有者。公开分支保留 `src/fleet.ts` 入口与独立制作的底盘，避免通过公共 Git 历史再分发原作者资产。加载有权使用的车队包时，可选模块 `src/teamcars.ts` 导出 `fleet(drivers, refresh)`，按发车顺序返回符合 TeamCar 接口的实例。仅在此模块缺失或加载出错时启用普通替换接口。单文件构建会内嵌本机车队资源，请勿将带私有资源的 HTML 提交到公开仓库。
+项目所有者已确认取得作者许可。`npm run assets` 根据 [清单](../scripts/assets.lock.json) 获取固定版本的 106 个原始文件，并用另外 4 个已校验的源文件生成 `src/merge.ts`、`scripts/vegas_kit/fronts.py` 和 `scripts/vegas_kit/fence.py`。脚本只读取所需文件，不运行上游安装脚本。以上 109 个本地依赖均不进入 Git 版本库。需重建 Python 或 Blender 资源时请先执行此命令。仓库已保存巴库阵容清单。若需核对 11 支车队的映射，可运行 `python3 scripts/import_fleet.py /path/to/upstream --check`。
+
+`src/fleet.ts` 加载 `src/teamcars.ts` 导出的 `fleet(drivers, refresh)`，按发车顺序返回符合 TeamCar 接口的实例。加载出错时回退到通用底盘及下文的替换接口。单文件构建会内嵌本机车队资源，请勿将带私有资源的 HTML 提交到公开仓库。
 
 ### 巴库场景修订
 

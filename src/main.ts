@@ -32,6 +32,8 @@ import { icon, logo, flag, Glyph } from './icons'
 import { Route } from './map'
 import { Overview, type LabelMode } from './overview'
 import { Sound } from './sound'
+import { DEFAULT_VOLUME } from './receiver'
+import { TeamRadio } from './radio'
 import { mountTransportControls } from './transport-controls'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -71,6 +73,8 @@ const keyRows = [
   ['- / +', '调整倍速'],
   [', / .', '前后事件'],
   ['J / D', '关键时刻 / 数据'],
+  ['R', '无线电记录与时间定位'],
+  ['[ / ]', '播放上一段 / 下一段 TR'],
   ['G', '显示或关闭赛道图'],
   ['N / O', '切换标签范围 / 车载小窗'],
   ['H', '隐藏界面'],
@@ -91,19 +95,21 @@ const descriptions = [
   '低空跟飞 · 不切镜',
   '前方跟拍 · 不切镜',
 ]
-function audioSettings(sound: Sound) {
+function audioSettings(sound: Sound, refresh: () => void) {
   const key = 'baku26.audio.v1'
   const levels = [
     ['volume', 'vol', '主音量', 100],
     ['motor', 'motor', '引擎', 150],
     ['wind', 'wind', '风噪', 150],
     ['rivals', 'rivals', '其他车辆', 150],
+    ['radio', 'teamLevel', '车队无线电', 100],
   ] as const
   const defaults = {
     volume: sound.volume,
     motor: sound.motor,
     wind: sound.wind,
     rivals: sound.rivals,
+    radio: sound.radio,
     crowd: sound.crowd,
   }
   // The preference survives pauses and seeks. AudioContext creation waits for a playback gesture.
@@ -120,9 +126,12 @@ function audioSettings(sound: Sound) {
     // Private browsing or a malformed previous value should not block playback.
   }
   function save() {
-    const { volume, motor, wind, rivals, crowd, enabled } = sound
+    const { volume, motor, wind, rivals, radio, crowd, enabled } = sound
     try {
-      localStorage.setItem(key, JSON.stringify({ volume, motor, wind, rivals, crowd, muted: !enabled }))
+      localStorage.setItem(
+        key,
+        JSON.stringify({ volume, motor, wind, rivals, radio, crowd, muted: !enabled })
+      )
     } catch {
       // Changes still apply in this tab when storage is unavailable.
     }
@@ -153,6 +162,7 @@ function audioSettings(sound: Sound) {
     }
     function apply() {
       if (sound.ctx) sound.updateMix()
+      refresh()
       sync()
       save()
     }
@@ -192,7 +202,7 @@ async function start() {
   const traces = race.drivers.map((d) => new Trace(d, buffer, race.hz, race.sc))
   const sound = new Sound(race, road, buffer)
   sound.prepare()
-  const mix = audioSettings(sound)
+  const mix = audioSettings(sound, () => radio.mix())
   const events = keyEvents(race)
   const leader = race.drivers[0]
   progress(32, '载入巴库城市赛道')
@@ -212,6 +222,7 @@ async function start() {
  ${towerHTML}
  <div id="corner" hidden><button id="track" aria-label="关闭赛道图 G" class="large"><canvas id="route" width="540" height="384"></canvas><b id="area"></b></button></div>
  <div id="notice" role="status" hidden></div>
+ <aside id="trHud" aria-label="车队无线电" hidden></aside>
  ${cardHTML}
  ${transportHTML(race)}
  <div id="menu" hidden></div>
@@ -251,15 +262,21 @@ async function start() {
     tempText = ''
   const route = new Route(road, $<HTMLCanvasElement>('route'))
   let resume = false
-  const updateTransport = initTransport(race, seekTo, event, (dragging: boolean) => {
-    if (dragging) {
-      resume = playing
-      run(false)
-    } else {
-      if (resume && t < total) run(true)
-      resume = false
-    }
-  })
+  const updateTransport = initTransport(
+    race,
+    seekTo,
+    event,
+    (dragging: boolean, tuning) => {
+      if (dragging) {
+        resume = playing
+        run(false)
+      } else {
+        if (resume && !tuning && t < total) run(true)
+        resume = false
+      }
+    },
+    (at, reach) => radio.markAt(at, reach)
+  )
   const initial = params.get('camera') as CameraMode
   const onBoard = (mode: CameraMode) => ['cockpit', 'visor', 'tcam', 'nose', 'rear'].includes(mode)
   world.mode = cameraList.includes(initial) ? initial : 'tv'
@@ -300,9 +317,11 @@ async function start() {
     dirty = true
     world.look = 0
     closeMenu()
+    radio.update(t, playing, rate, race.drivers[id].n, world.mode)
     if (drawer) openDrawer(drawer)
   }
   function seekTo(v: number) {
+    radio.reset()
     jump = true
     t = clamp(v, 0, total)
     dirty = true
@@ -323,12 +342,18 @@ async function start() {
     playing = on
     dirty = true
     lastT = performance.now()
-    if (!on) sound.silence()
-    else if (sound.enabled) sound.start()
+    if (!on) {
+      sound.silence()
+      radio.pause()
+    } else {
+      if (sound.enabled) sound.start()
+      radio.resume(t, rate, race.drivers[id].n, world.mode)
+    }
   }
   function changeCamera(mode: CameraMode, swap = false) {
     world.alternate = swap ? world.mode : onBoard(mode) ? 'tv' : 'tcam'
     world.mode = mode
+    radio.update(t, playing, rate, race.drivers[id].n, mode)
     world.zoom = 1
     world.look = 0
     dirty = true
@@ -485,17 +510,51 @@ async function start() {
         })
     )
   }
-  const panel = new RacePanel($('drawer'), race, road, traces, events, {
-    close: closeDrawer,
-    open: openDrawer,
-    select: (n) => select(find(n)),
-    seek: (n, at) => {
+  const radio = new TeamRadio(race, sound, {
+    pause: () => run(false),
+    watch: (n, at, tv) => {
+      closeMenu()
       closeDrawer()
+      run(false)
       id = find(n)
       world.look = 0
+      rate = 1
       seekTo(at)
+      if (tv && world.mode !== 'tv') changeCamera('tv')
+      if (!tv && world.mode === 'tv') changeCamera('tcam')
+      run(true)
+    },
+    open: () => openDrawer('radio'),
+    message: showToast,
+    unmute: () => {
+      sound.enabled = true
+      if (!sound.volume) sound.volume = DEFAULT_VOLUME
+      if (!sound.radio) sound.radio = 1
+      mix.save()
+      sound.start()
+      sound.updateMix()
+      dirty = true
     },
   })
+  const panel = new RacePanel(
+    $('drawer'),
+    race,
+    road,
+    traces,
+    events,
+    {
+      close: closeDrawer,
+      open: openDrawer,
+      select: (n) => select(find(n)),
+      seek: (n, at) => {
+        closeDrawer()
+        id = find(n)
+        world.look = 0
+        seekTo(at)
+      },
+    },
+    radio
+  )
   function openDrawer(key: string) {
     closeMenu()
     drawer = key
@@ -513,7 +572,7 @@ async function start() {
     body =
       '<h4>键盘快捷键</h4>' +
       keyRows.map(([a, b]) => '<div class="line"><b>' + a + '</b><span>' + b + '</span></div>').join('') +
-      '<h4>关于回放</h4><p>非官方、非商业的三维重建。定位来自 OpenF1，横向走线、事故位置、建筑和车身细节为近似值。引擎声由车手遥测驱动，音效为重建，并非巴库原声直播。车手成绩以赛后分类为准。</p><p>队徽按 2026 车队名录绘制和调整，商标归各权利人。计时与遥测改编自 <a href="https://openf1.org/" target="_blank" rel="noopener">OpenF1</a>，按 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 共享。经 FIA 逐圈表与 F1 官方成绩核对。巴库街区、道路及海岸线数据 <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a>（ODbL 1.0）。楼高、材质、树木及场边设备位置为近似重建。' +
+      '<h4>关于回放</h4><p>非官方、非商业的三维重建。定位来自 OpenF1，横向走线、事故位置、建筑和车身细节为近似值。引擎声由车手遥测驱动，音效为重建，并非巴库原声直播。TR 随主机位切换。转播精选按同期文字直播与公开发布时间重建，其他机位只播跟拍车手公开的录音。字幕为听译。车手成绩以赛后分类为准。</p><p>队徽按 2026 车队名录绘制和调整，商标归各权利人。计时与遥测改编自 <a href="https://openf1.org/" target="_blank" rel="noopener">OpenF1</a>，按 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 共享。经 FIA 逐圈表与 F1 官方成绩核对。巴库街区、道路及海岸线数据 <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a>（ODbL 1.0）。楼高、材质、树木及场边设备位置为近似重建。' +
       (document.documentElement.dataset.carReady
         ? '赛车、车手装备、部分队徽、场边设备生成脚本和渲染代码来自 osadavc 的 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>，经项目方确认获准使用。涂装基于拉斯维加斯版本，哈斯 31 号车贴和头盔为近似重绘'
         : '本次载入独立制作的通用底盘，交互参考 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>') +
@@ -654,6 +713,7 @@ async function start() {
         active = rows[id]
       }
     }
+    radio.update(t, playing, rate, active.driver.n, world.mode)
     const show = !opening && !hidden
     if (show) tower.update(sorted, active, t, rate, jump, mini && t !== total)
     world.mini =
@@ -694,6 +754,7 @@ async function start() {
     next: () => step(1),
     mute: () => {
       sound.toggle()
+      radio.mix()
       mix.save()
       dirty = true
     },
@@ -705,6 +766,8 @@ async function start() {
     camera: () => openMenu('camera'),
     settings: () => openMenu('settings'),
     info: () => (drawer === 'info' ? closeDrawer() : openDrawer('info')),
+    radio: () => radio.playOnScreen(),
+    radioList: () => (radio.opened ? closeDrawer() : openDrawer('radio')),
     events: () => (drawer === 'events' ? closeDrawer() : openDrawer('events')),
     stats: () => (drawer && drawer !== 'info' ? closeDrawer() : openDrawer('positions')),
     delta: () => {
@@ -802,6 +865,10 @@ async function start() {
       e.metaKey ||
       e.ctrlKey ||
       e.target instanceof HTMLSelectElement ||
+      (e.target instanceof HTMLInputElement && e.target.type === 'text' && e.key !== 'Escape') ||
+      (e.target instanceof HTMLElement &&
+        e.target.closest('#trHud') &&
+        ['Enter', ' '].includes(e.key)) ||
       (e.defaultPrevented && e.target !== document.getElementById('seek'))
     )
       return
@@ -834,7 +901,12 @@ async function start() {
       (k.startsWith('arrow') || k === ' ')
     )
       return
-    if (e.repeat && ['m', 'o', 'h', 'f'].includes(k)) return
+    if (e.repeat && ['m', 'o', 'h', 'f', 'r'].includes(k)) return
+    if (k === '[' || k === ']') {
+      e.preventDefault()
+      if (!e.repeat) radio.step(k === '[' ? -1 : 1)
+      return
+    }
     if (k === 'u' || k === 'l') {
       changeCamera(k === 'u' ? 'drone' : 'long')
       e.preventDefault()
@@ -857,6 +929,7 @@ async function start() {
       const action: Record<string, string> = {
         ' ': 'play',
         j: 'events',
+        r: 'radioList',
         d: 'stats',
         g: 'track',
         o: 'pipToggle',
@@ -887,8 +960,11 @@ async function start() {
   $('hud').hidden = opening
   function loop(now: number) {
     if (playing) {
-      t = Math.min(total, t + (Math.max(0, now - lastT) / 1000) * rate)
-      dirty = true
+      const next = Math.min(total, radio.advance(t, Math.max(0, now - lastT) / 1000, rate))
+      // During TR buffering the HUD and playhead do not need another draw
+      // of the exact same scene. A user action still invalidates that frame.
+      if (next !== t) dirty = true
+      t = next
       count++
       if (t === total) {
         seekTo(total)
@@ -921,7 +997,7 @@ async function start() {
   progress(97, '准备发车')
   render()
   const firstPanel = params.get('panel')
-  if (firstPanel && Object.hasOwn(tabs, firstPanel)) openDrawer(firstPanel)
+  if (firstPanel && (firstPanel === 'radio' || Object.hasOwn(tabs, firstPanel))) openDrawer(firstPanel)
   loading.remove()
   app.classList.add('ready')
   requestAnimationFrame(loop)

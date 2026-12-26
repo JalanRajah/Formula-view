@@ -56,6 +56,14 @@ function ViewControls() {
           <span id="cameraName" />
           <Mark name="ChevronUp" />
         </GlassButtonGroupItem>
+        <GlassButtonGroupItem
+          id="radio"
+          aria-label="在比赛画面播放车队无线电 TR"
+          title="在比赛画面播放 TR · R 打开记录"
+          aria-controls="trHud"
+        >
+          <Mark name="Radio" />
+        </GlassButtonGroupItem>
         <GlassButtonGroupSeparator />
         <GlassButtonGroupItem
           id="stats"

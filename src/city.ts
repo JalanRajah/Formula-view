@@ -282,16 +282,42 @@ export function city(
           )
           // Historic gate approach has a painted crossing, not a continuous racing kerb.
           if (s > 2704 && s < 2892 && r === 1) {
-            const inner = w - 0.26,
-              outer = v - 0.26
-            quad(
-              'solid',
-              q(s, inner, 0.012),
-              q(s, inner - 0.116, 0.012),
-              q(e, outer - 0.116, 0.012),
-              q(e, outer, 0.012),
-              '#eae6d7'
-            )
+            // The entrance runs on a slant along short, faded white marks
+            // and a worn green shoulder. Do not narrow the driving surface.
+            if (s > 2710 && s < 2739) {
+              const shoulder = (m: number) => 0.27 + 0.47 * Math.sin((Math.PI * (m - 2710)) / 29) ** 2
+              const iw = w - shoulder(s),
+                iv = v - shoulder(e)
+              quad(
+                'solid',
+                q(s, w, 0.011),
+                q(s, iw, 0.011),
+                q(e, iv, 0.011),
+                q(e, v, 0.011),
+                Math.floor(s) % 3 ? '#547b72' : '#5d7f74'
+              )
+              if (Math.floor(s) % 2 === 0) {
+                const u = s + (e - s) * 0.74
+                const end = road.width(u) - shoulder(u)
+                quad(
+                  'solid',
+                  q(s, iw - 0.05, 0.017),
+                  q(s, iw - 0.22, 0.017),
+                  q(u, end - 0.22, 0.017),
+                  q(u, end - 0.05, 0.017),
+                  '#dfddcd'
+                )
+              }
+            } else {
+              quad(
+                'solid',
+                q(s, w - 0.26, 0.012),
+                q(s, w - 0.376, 0.012),
+                q(e, v - 0.376, 0.012),
+                q(e, v - 0.26, 0.012),
+                '#eae6d7'
+              )
+            }
             continue
           }
           const edge =
@@ -307,19 +333,31 @@ export function city(
             '#ecebe3'
           )
           if (edge > 0.7) {
+            const red = Math.floor(s / 2.25) % 2 === 0
+            const curb = (dist: number, f: number, y: number) => {
+              const half = dist === s ? w : v
+              return q(dist, (half - f * 0.99) * r, y)
+            }
+            for (const [u0, u1, h0, h1, col] of [
+              [0, 0.16, 0.023, 0.038, red ? '#792a27' : '#aca799'],
+              [0.16, 0.68, 0.038, 0.047, red ? '#c83234' : '#ede9e1'],
+              [0.68, 1, 0.047, 0.014, red ? '#a62725' : '#cecac2'],
+            ] as const)
+              quad('solid', curb(s, u0, h0), curb(s, u1, h1), curb(e, u1, h1), curb(e, u0, h0), col)
+            const end = s + (e - s) * 0.032
             quad(
               'solid',
-              q(s, w * r, 0.018),
-              q(s, u, 0.018),
-              q(e, v2, 0.018),
-              q(e, v * r, 0.018),
-              Math.floor(s / 2.25) % 2 ? '#e2ded6' : '#bc2434'
+              curb(s, 0.15, 0.041),
+              curb(s, 0.69, 0.05),
+              curb(end, 0.69, 0.05),
+              curb(end, 0.15, 0.041),
+              '#746a60'
             )
             if (s > 2470 && s < 3210) {
-              const aa = q(s, w * r, 0.026),
-                ab = q(s, u, 0.026)
-              const ba = q(e, v * r, 0.026),
-                bb = q(e, v2, 0.026)
+              const aa = q(s, w * r, 0.037),
+                ab = q(s, u, 0.042)
+              const ba = q(e, v * r, 0.037),
+                bb = q(e, v2, 0.042)
               const edge = (k: number) => aa.clone().lerp(ba, k)
               const inner = (k: number) => ab.clone().lerp(bb, k)
               for (const i of [0.02, 0.51])
@@ -376,7 +414,13 @@ export function city(
                     col
                   )
               }
-              if (h % 2 === 0) block(a, d + 0.115, -0.12, 0.13, 0.135, 1.12, '#777e7d')
+              if (h % 2 === 0) {
+                block(a, d + 0.115, -0.12, 0.13, 0.135, 1.12, '#777e7d')
+                for (const y of [0.234, 0.536, 0.838]) {
+                  block(a, d + 0.022, y - 0.058, 0.081, 0.05, 0.097, '#525759')
+                  block(a, d - 0.012, y - 0.036, 0.055, 0.016, 0.059, '#c8c4b8')
+                }
+              }
               quad(
                 'solid',
                 q(a, d, 0.992),
@@ -414,9 +458,98 @@ export function city(
               for (const y of [1.29, 2.28, 3.66])
                 block(s, d + r * 0.015, y, 0.177, 0.079, 0.064, '#4b5259')
             }
-            const bays = Math.max(1, Math.round((z - a) / 4))
-            for (let u = 0; u < bays; u++)
-              post(T.MathUtils.lerp(a, z, u / bays), T.MathUtils.lerp(l, k, u / bays))
+            const layout = districtData.fence.bays[r + ':' + Math.round(a * 100)]
+            // Use lengths along the actual barrier so the diamonds, the cables
+            // and their openings keep the same scale through the hairpins.
+            for (const [from, to, lo, hi, sag, age] of layout) {
+              const x0 = a + from,
+                x1 = a + to
+              const off = (x: number) => T.MathUtils.lerp(l, k, (x - a) / (z - a))
+              const at = (x: number, h: number, d = 0) => inside(x, off(x), h, d)
+              const leg = (x: number, d: number, y: number, w: number, h: number, col: string) =>
+                block(x, off(x) + d * r, y, w, 0.089, h, col)
+              const join = lo > 0 || layout.some((v) => v[2] && Math.abs(v[1] - from) < 0.001)
+              if (!join) {
+                post(x0, off(x0))
+                // Segmented concrete coping, anchor plate and vertical expansion joint.
+                wall(
+                  x0,
+                  x0 + 0.026,
+                  off(x0) - r * 0.032,
+                  0.021,
+                  1.149,
+                  '#242624',
+                  'solid',
+                  1,
+                  1,
+                  off(x0 + 0.026) - r * 0.032
+                )
+                quad(
+                  'solid',
+                  at(x0, 1.174),
+                  at(x0 + 0.038, 1.174),
+                  at(x0 + 0.038, 1.174, 0.38),
+                  at(x0, 1.174, 0.38),
+                  '#55585a'
+                )
+              }
+              if (lo) {
+                for (const x of [x0, x1]) {
+                  leg(x, 0, lo - 0.068, 0.1, hi - lo + 0.163, '#302f2b')
+                  leg(x, -0.047, lo - 0.016, 0.061, hi - lo + 0.039, '#e99916')
+                }
+                for (const h of [lo, hi]) {
+                  girder(at(x0, h), at(x1, h), 0.056, '#353c41')
+                  girder(at(x0, h, -0.044), at(x1, h, -0.044), 0.033, '#ffca2c')
+                }
+              }
+              const tint = age > 0.965 ? '#f6f8fc' : age > 0.928 ? '#dde2e8' : '#c0c6c9'
+              if (!lo) {
+                const mid = (x0 + x1) * 0.5
+                for (const [f, g, h1, h2] of [
+                  [x0, mid, 0, sag],
+                  [mid, x1, sag, 0],
+                ]) {
+                  quad(
+                    'wire',
+                    at(f, 1.17 - h1),
+                    at(g, 1.17 - h2),
+                    at(g, 3.72 - h2 * 0.5),
+                    at(f, 3.72 - h1 * 0.5),
+                    tint,
+                    (g - f) * 0.5,
+                    1
+                  )
+                  for (const height of [1.236, 2.226, 3.68]) {
+                    const hf = height - h1,
+                      hg = height - h2
+                    quad(
+                      'solid',
+                      at(f, hf, -0.017),
+                      at(g, hg, -0.017),
+                      at(g, hg + 0.021, -0.017),
+                      at(f, hf + 0.021, -0.017),
+                      '#4b535b'
+                    )
+                  }
+                }
+              } else {
+                for (const [bottom, top] of [
+                  [1.17, lo],
+                  [hi, 3.72],
+                ])
+                  quad(
+                    'wire',
+                    at(x0, bottom),
+                    at(x1, bottom),
+                    at(x1, top),
+                    at(x0, top),
+                    tint,
+                    (x1 - x0) * 0.5,
+                    (top - bottom) / 2.55
+                  )
+              }
+            }
             quad(
               'solid',
               q(a, l, 1.17),
@@ -427,9 +560,6 @@ export function city(
             )
             wall(a, z, l - r * 0.035, 1.067, 0.038, '#575857', 'solid', 1, 1, k - r * 0.035)
             wall(a, z, l - r * 0.012, 0.0, 0.075, '#54504a', 'solid', 1, 1, k - r * 0.012)
-            wall(a, z, l, 1.17, 2.55, '#fff', 'wire', (z - a) * 0.5, 1, k)
-            for (const y of [1.22, 2.215, 3.705])
-              wall(a, z, l - r * 0.025, y, 0.022, '#525c61', 'solid', 1, 1, k - r * 0.025)
             if (!historic) {
               const a1 = inside(a, l, 4.088, -0.44),
                 b1 = inside(z, k, 4.088, -0.44)
@@ -465,6 +595,15 @@ export function city(
           !turn &&
           !(m > 2580 && m < 2950)
         ) {
+          // Event fabric is carried by the municipal lighting columns.
+          if (
+            ((m > 730 && m < 1440) || (m > 3400 && m < 4045) || (m > 4600 && m < 5650)) &&
+            Math.floor((j + (r > 0 ? 16 : 0)) / 36) % 3 !== 1
+          ) {
+            const d = f + r * 1.61
+            for (const y of [4.45, 6.83]) block(j + 0.49, d, y, 1.16, 0.051, 0.051, '#59616a')
+            wall(j + 0.098, j + 1.014, d, 4.48, 2.35, '#fbf7ed', 'pennant')
+          }
           const lamp = (x: number, y: number) => q(j, f + r * x, y)
           const metal = m > 2180 && m < 4150 ? '#413c36' : '#60676b'
           block(j, f + r * 1.61, -0.31, 0.29, 0.28, 0.9, '#575759')
@@ -568,9 +707,30 @@ export function city(
       }
     }
   }
+  // Cast-iron shoulder drainage grates, outside the paint line on long runs.
+  for (const r of [-1, 1])
+    for (let s = 17 + (r + 1) * 5; s < L - 1; s += 38.4) {
+      if (turns.some((t) => Math.abs(t - s) < 43) || (r === 1 && (s < 545 || s > 5730))) continue
+      const w = road.width(s)
+      sector = Math.floor((s * chunks) / L)
+      const slat = (u: number, v: number, x: number, y: number, h: number, ink: string) =>
+        flat(s + u, s + v, r * (w - x), r * (w - y), h, ink)
+      slat(0, 0.74, 0.061, 0.391, 0.013, '#686864')
+      slat(0.036, 0.7, 0.089, 0.363, 0.016, '#272823')
+      for (let n = 0; n < 10; n++)
+        slat(0.052 + n * 0.065, 0.075 + n * 0.065, 0.086, 0.364, 0.019, '#575955')
+      slat(0.023, 0.717, 0.216, 0.237, 0.02, '#787870')
+    }
   sector = 0
   for (const t of [300, 642, 1514, 2070, 2529, 3752, 4114]) {
-    for (const n of [50, 100, 150]) sign(t - n, 2.18, 1.02, 0.75, 'brake' + n, -road.width(t - n) + 0.53)
+    for (const n of [50, 100, 150]) {
+      const m = t - n,
+        d = -road.width(m) + 0.53
+      sector = Math.floor((m * chunks) / L)
+      block(m + 0.059, d, 2.161, 0.093, 1.06, 0.79, '#555954')
+      for (const y of [2.22, 2.841]) block(m + 0.134, d - 0.118, y, 0.08, 1.224, 0.047, '#818483')
+      sign(m, 2.18, 1.02, 0.75, 'brake' + n, d)
+    }
   }
   for (const s of [106, 608, 1270, 1850, 2520, 3050, 3540, 4020, 4644, 5250, 5795]) {
     sector = Math.floor((s * chunks) / L)
@@ -1098,41 +1258,64 @@ export function city(
   ] as const) {
     const d = road.width(s) + 0.65
     block(s, d + 0.081, 0.1, 0.062, 0.065, 2.72, '#8f9598')
-    for (const [r, x, clr] of [
-      [0.34, 0, '#e7ded0'],
-      [0.314, -0.014, '#b82527'],
-      ...(noEntry ? [] : [[0.253, -0.026, '#193d78']]),
-    ] as [number, number, string][]) {
-      const pt = (t: number) => q(s + r * Math.cos(t), d + x, 2.99 + r * Math.sin(t))
-      for (let i = 0; i < 24; i++)
-        quad(
-          'solid',
-          pt((i * Math.PI) / 12),
-          pt(((i + 1) * Math.PI) / 12),
-          q(s, d + x, 2.99),
-          q(s, d + x, 2.99),
-          clr
-        )
-    }
-    if (noEntry) block(s, d - 0.037, 2.924, 0.484, 0.031, 0.114, '#fbf4ea')
-    else
+    // Keep the sign upright on the uphill road and use a circular cutout.
+    const post = q(s, d, 2.65),
+      angle = orient(s)
+    const left = forward(post, -0.34, angle),
+      right = forward(post, 0.34, angle)
+    quad(noEntry ? 'noEntry' : 'noParking', left, right, plus(right, 0.68), plus(left, 0.68))
+    if (!noEntry) {
+      block(s, d, 2.345, 0.61, 0.04, 0.204, '#fffcf1')
+      block(s, d - 0.028, 2.42, 0.454, 0.032, 0.038, '#202329')
       for (const k of [-1, 1])
-        girder(
-          q(s - 0.19, d - 0.054, 2.99 + k * 0.19),
-          q(s + 0.19, d - 0.054, 2.99 - k * 0.19),
-          0.027,
-          '#c32229'
-        )
+        for (const y of [-1, 1])
+          girder(
+            q(s + k * 0.226, d - 0.034, 2.439),
+            q(s + k * 0.137, d - 0.034, 2.439 + y * 0.059),
+            0.014,
+            '#151719'
+          )
+    }
   }
-  // Marshals beside the gate. Build their silhouettes into the local draw batch.
-  for (const [s, colour] of [
-    [2716.5, '#e66024'],
-    [2725.1, '#24558b'],
-    [2728.6, '#ea6928'],
-  ] as const) {
-    const d = road.width(s) + 0.79,
+  // Marshal stations and camera cut-outs are fitted to the same bay edges.
+  for (const [s, r] of districtData.fence.posts) {
+    sector = Math.floor((s * chunks) / L)
+    const d = r * (road.width(s) + 0.535)
+    block(s + 0.93, d, 1.175, 0.083, 0.09, 2.52, '#7d888f')
+    // Unlit flag light panel, hood, support and rear control unit.
+    block(s + 0.99, d, 2.493, 0.196, 0.649, 0.56, '#424a53')
+    block(s + 0.874, d, 2.521, 0.044, 0.587, 0.48, '#171a21')
+    block(s + 0.872, d, 3.029, 0.469, 0.74, 0.045, '#41454a')
+    block(s + 1.108, d, 2.666, 0.155, 0.511, 0.239, '#5c6565')
+    for (const t of [-1, 1]) block(s + 0.897, d + 0.327 * t, 2.53, 0.27, 0.034, 0.511, '#202429')
+    // Narrow fluorescent patch is a physical mark on the barrier.
+    wall(
+      s - 0.36,
+      s + 0.36,
+      r * (road.width(s - 0.36) - 0.058),
+      0.96,
+      0.143,
+      '#ed9825',
+      'solid',
+      1,
+      1,
+      r * (road.width(s + 0.36) - 0.058)
+    )
+  }
+  const team: [number, number, string][] = [
+    [2716.5, 1, '#e66024'],
+    [2725.1, 1, '#24558b'],
+    [2728.6, 1, '#ea6928'],
+  ]
+  districtData.fence.posts.forEach(([s, r], i) => {
+    team.push([s - 0.14, r, i % 4 === 0 ? '#256498' : '#f17124'])
+    if (i % 3 === 1) team.push([s + 0.512, r, '#d95112'])
+  })
+  for (const [s, r, colour] of team) {
+    sector = Math.floor((s * chunks) / L)
+    const d = r * (road.width(s) + 0.62),
       a = orient(s),
-      base = q(s, d, 0.055)
+      base = q(s, d, 0.036)
     const profile = (rings: [number, number, number][], ink: string) => {
       const at = (i: number, b: number) => {
         const [rx, rz, h] = rings[i]
@@ -1178,12 +1361,18 @@ export function city(
       '#192333'
     )
     for (const side of [-1, 1]) {
-      girder(q(s + 0.215 * side, d, 1.45), q(s + 0.241 * side, d - 0.13, 1.14), 0.085, colour)
-      girder(q(s + 0.241 * side, d - 0.13, 1.14), q(s + 0.127 * side, d - 0.36, 1.21), 0.066, colour)
+      girder(q(s + 0.215 * side, d, 1.45), q(s + 0.241 * side, d - r * 0.13, 1.14), 0.085, colour)
+      girder(
+        q(s + 0.241 * side, d - r * 0.13, 1.14),
+        q(s + 0.127 * side, d - r * 0.36, 1.21),
+        0.066,
+        colour
+      )
     }
-    block(s, d - 0.13, 1.619, 0.18, 0.128, 0.021, '#161f26')
-    block(s, d - 0.104, 1.585, 0.162, 0.035, 0.036, '#22232b')
+    block(s, d - r * 0.13, 1.619, 0.18, 0.128, 0.021, '#161f26')
+    block(s, d - r * 0.104, 1.585, 0.162, 0.035, 0.036, '#22232b')
   }
+  sector = 11
   // The curtain wall follows the hill. Each course uses the same vertical
   // spacing all the way round the towers, with a flared foot and a projecting crown.
   for (let s = 2570; s < 3040; s += 2) {
@@ -1350,6 +1539,43 @@ export function city(
       box(ac, a, 0.64, 0.65, 0.9, '#dccdba')
       for (let n = 0; n < 6; n++)
         box(plus(side(ac, 0.33, a), 0.08 + n * 0.085), a, 0.02, 0.035, 0.73, '#6b665d')
+    }
+    // Timber shutters, shop lintels and a restrained band of copper canopies
+    // round the lower windows. Work in the building plane on the steep grade.
+    const point = (x: number, z: number, t: number) => plus(side(forward(face, x, a), t, a), z)
+    const canvasTone = ['#724d3a', '#6e4d36', '#425d53', '#7d4938', '#466157'][j]
+    for (let bay = 0; bay < 6; bay++) {
+      const x = ((bay - 2.5) * 17.6) / 6
+      box(point(x, 4.79, 0.03), a, 0.29, 2.94, 2.05, '#806e5b')
+      box(point(x, 4.93, 0.19), a, 0.076, 2.64, 1.84, '#282d2e')
+      box(point(x, 7.54, 0.21), a, 0.09, 0.195, 2.24, '#dfc6a5')
+      box(point(x, 6.94, 0.27), a, 0.06, 0.077, 1.89, '#957454')
+      for (const offset of [-0.875, 0, 0.875])
+        box(point(x + offset, 4.89, 0.25), a, 0.075, 2.63, 0.069, '#947958')
+      if ((j + bay) % 4 !== 0) {
+        quad(
+          'solid',
+          point(x - 1.18, 7.81, 0.09),
+          point(x + 1.18, 7.81, 0.09),
+          point(x + 1.18, 7.275, 1.03),
+          point(x - 1.18, 7.275, 1.03),
+          canvasTone
+        )
+        box(point(x, 7.132, 1.031), a, 0.052, 0.151, 2.364, canvasTone)
+        box(point(x, 7.125, 1.062), a, 0.021, 0.035, 2.346, '#d7be99')
+        for (const dx of [-1.06, 1.06])
+          girder(point(x + dx, 6.75, 0.19), point(x + dx, 7.23, 0.976), 0.019, '#403633')
+      }
+      if (bay % 3 === 1) {
+        const arm = point(x - 1.29, 7.349, 0.75)
+        girder(point(x - 1.29, 7.349, 0.0), arm, 0.028, '#382d25')
+        box(arm, a, 0.36, 0.13, 0.37, '#534532')
+        box(plus(arm, -0.49), a, 0.25, 0.49, 0.26, '#e2c398')
+        for (const dx of [-0.14, 0.14])
+          for (const dz of [-0.14, 0.14])
+            box(point(x - 1.29 + dx, 6.853, 0.75 + dz), a, 0.025, 0.505, 0.025, '#473826')
+        box(plus(arm, -0.55), a, 0.31, 0.07, 0.31, '#3d3430')
+      }
     }
     roof(plus(p, H + 0.1), a, 16, 17.7, '#907464')
   }

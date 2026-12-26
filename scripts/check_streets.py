@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 from browser import ROOT, frame
 
 CASES = [
+    ("t4-roofs",38.25,8),("gate",1364.65,3),("panorama",1381.67,0),
     ("azadliq",1326.33,6),("old-town",1375.45,6),("turn15",1381.67,6),
     ("boulevard",1407.09,6),("finish",1414.99,6),("castle",1365.75,3),
     ("brakes",1310.7,3),("approach",1355.53,6),("turn2",1317.28,6),
@@ -24,6 +25,7 @@ def review():
     parser.add_argument("--dist",action="store_true")
     parser.add_argument("--low", action="store_true")
     parser.add_argument("--hud", action="store_true")
+    parser.add_argument("--verify-hud", action="store_true")
     args = parser.parse_args()
     out = ROOT/"captures"/args.folder
     out.mkdir(exist_ok=True, parents=True)
@@ -35,7 +37,7 @@ def review():
         b=pw.chromium.launch(executable_path=shutil.which("chromium"),
             args=['--enable-unsafe-swiftshader','--disable-dev-shm-usage','--disable-background-timer-throttling'])
         p=b.new_page(offline=True,viewport={'width':args.width,'height':args.height})
-        p.set_default_timeout(180000)
+        p.set_default_timeout(380000)
         p.on('pageerror',lambda e:(log(e),errors.append(str(e))))
         p.on('console',lambda m: (log(m.text[:450]),errors.append(m.text[:450])) if m.type=='error' else None)
         if args.dist:
@@ -89,6 +91,24 @@ def review():
             p.screenshot(path=str(out/(name+'.jpg')),type='jpeg',quality=94)
             assert abs(float(p.locator('#seek').input_value())-t)<0.015
             log(name,t,mode, p.locator('#lap').text_content() if args.hud else 'no HUD')
+        if args.verify_hud:
+            if not args.hud:p.keyboard.press('h')
+            frame(p)
+            p.wait_for_function("document.querySelectorAll('#transport [data-glass-ready]').length===4")
+            assert p.locator('#tower .row:visible').count()==22
+            assert p.locator('#tower .row .tw-team svg').count()==22
+            for text in ['Interval','Tyre age','To leader']:
+                p.locator('#delta').evaluate("b=>b.click()")
+                p.wait_for_function("t=>document.querySelector('#delta').textContent.trim()===t",arg=text)
+            log('22 rows, 22 badges, 4 control groups and 3 timing modes')
+            for t,cond in [(4188,'SAFETY CAR'), (5890,'CHEQUERED FLAG'),(4539.75,'RACE')]:
+                p.evaluate("""t=>{
+                  const seek=document.querySelector('#seek')
+                  seek.value=t
+                  seek.dispatchEvent(new Event('input'))
+                }""",t)
+                p.wait_for_function("v=>document.querySelector('#condition').textContent===v",arg=cond)
+                log(t,cond)
         b.close()
         assert not errors,errors
 if __name__=='__main__':review()

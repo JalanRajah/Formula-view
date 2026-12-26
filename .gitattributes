@@ -5,3 +5,6 @@
 *.webp binary
 *.png binary
 *.blend binary
+*.pbf binary
+*.gz binary
+*.py.in text eol=lf

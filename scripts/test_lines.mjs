@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { Road, Trace, timing, straightMode } from '../src/data.ts'
 import { armSolver, frontAngle } from '../src/driver.ts'
-import { existsSync } from 'node:fs'
+import { existsSync } from "node:fs"
 
 const read = (p) => readFileSync('public/' + p)
 const race = JSON.parse(read('data/race.json'))
@@ -55,15 +55,13 @@ const rus = at(63, 5881.55),
 assert.ok(rus.d - ver.d > 2 && Math.abs(rus.s - ver.s - 19) < 1)
 assert.ok(frontAngle(0.15, true) > frontAngle(0.15, false))
 assert.ok(frontAngle(-0.15, true) > frontAngle(-0.15, false))
-if (!existsSync('public/models/cars/teams.json')) {
-  assert.ok(read('models/field.glb').toString('utf8', 0, 4) === 'glTF')
-  assert.ok(read('models/formula.glb').toString('utf8', 0, 4) === 'glTF')
-  console.log(
-    'Verified trajectories, telemetry, steering, overview and stock model files. Joint tests require the optional car pack.'
-  )
+if (!existsSync("public/models/cars/teams.json")) {
+  assert.ok(read("models/field.glb").toString("utf8",0,4)==="glTF")
+  assert.ok(read("models/formula.glb").toString("utf8",0,4)==="glTF")
+  console.log("Verified trajectories, telemetry, steering, overview and stock model files. Joint tests require the optional car pack.")
   process.exit(0)
 }
-const { mergeCar } = await import('../src/merge.ts')
+const {mergeCar}=await import("../src/merge.ts")
 // The rig test needs joint transforms and the merged geometry only.
 globalThis.self = globalThis
 globalThis.createImageBitmap = async () => ({})

@@ -1,3 +1,4 @@
+import type { TeamRadio } from './radio'
 import {
   clamp,
   compound,
@@ -43,7 +44,7 @@ const filters = {
   passes: '位置变化',
   pits: '维修区',
   control: '赛会',
-  radio: '无线电',
+  radio: 'TR 无线电',
 }
 const second = '#f7f8fc'
 const hzColor = '#dfa659'
@@ -118,7 +119,8 @@ export class RacePanel {
     private road: Road,
     private traces: Trace[],
     private events: EventRow[],
-    private action: Action
+    private action: Action,
+    private radio: TeamRadio
   ) {
     this.byN = new Map(race.drivers.map((d) => [d.n, d]))
     this.leader = race.drivers.find((d) => d.rank === 1)!
@@ -233,29 +235,7 @@ export class RacePanel {
         })
         .join('')
     }
-    if (filter === 'radio') {
-      note = 'OpenF1 无线电索引 · 左侧跳转到消息发布时间，右侧在新窗口访问 F1 原音。原音需要联网。'
-      body = r.radio
-        .map(([at, n, file]) => {
-          const d = this.driver(n),
-            src =
-              'https://livetiming.formula1.com/static/2026/2026-09-26_Azerbaijan_Grand_Prix/2026-09-26_Race/TeamRadio/' +
-              encodeURIComponent(file)
-          return (
-            '<div class="radio-line">' +
-            item(
-              at,
-              [d],
-              d.name,
-              d.team,
-              at < d.end ? jump(n, at) : at > r.duration ? 'data-go="result"' : jump(63, at)
-            ) +
-            link(src, '原音 ↗') +
-            '</div>'
-          )
-        })
-        .join('')
-    }
+    if (filter === 'radio') return `<div class="subnav">${nav}</div><section id="trArchive"></section>`
     return `<div class="subnav">${nav}</div><p class="intro">${note}</p>${body}`
   }
   private pitRows() {
@@ -672,6 +652,8 @@ export class RacePanel {
     )
   }
   show(key: string, t: number, n: number, rows: State[]) {
+    const wantsRadio = key === 'radio'
+    if (wantsRadio) key = 'events'
     if (this.key !== key) {
       if (key === 'events') this.filter = 'highlights'
       this.pinned = 0
@@ -680,11 +662,13 @@ export class RacePanel {
     }
     this.t = t
     this.rows = rows
+    if (wantsRadio) this.filter = 'radio'
     this.selected = n
     this.key = key
     this.render()
   }
   clear() {
+    this.radio.detach()
     this.key = ''
     this.tickers = []
     this.charts = []
@@ -695,6 +679,7 @@ export class RacePanel {
     this.root.classList.remove('analytics')
   }
   private render(keepScroll = false) {
+    this.radio.detach()
     const { root, key } = this
     this.tickers = []
     this.charts = []
@@ -859,6 +844,11 @@ export class RacePanel {
     }
     this.update(this.t, this.rows)
     main.scrollTop = scroll
+    const archive = main.querySelector<HTMLElement>('#trArchive')
+    if (archive) {
+      main.querySelector('[data-filter="radio"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      this.radio.attach(archive)
+    }
     if (key === 'events' && !keepScroll && this.filter === 'highlights') {
       const item = main.querySelector<HTMLElement>('.at-time')
       if (item && item.offsetTop > main.clientHeight * 0.7)

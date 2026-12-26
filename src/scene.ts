@@ -2,7 +2,7 @@ import { direct, directedMode } from './director'
 import { loadDistrict } from './district'
 import { type Trace } from './data'
 import { mapBounds } from './overview'
-import { loadSurfaces } from './surfaces'
+import { loadSurfaces, elapsedWear } from './surfaces'
 import * as T from 'three'
 import { type TeamCar, loadCars } from './fleet'
 import { paddock } from './paddock'
@@ -310,6 +310,7 @@ export class World {
     const decl = T.MathUtils.degToRad(-1.34),
       cosH = Math.cos(hour) * Math.cos(decl)
     const evening = clamp(t / 5882.143, 0, 1)
+    elapsedWear.value = evening
     this.sunVector.set(
       -Math.sin(hour) * Math.cos(decl),
       Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * cosH,
