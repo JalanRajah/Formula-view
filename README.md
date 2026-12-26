@@ -123,7 +123,7 @@ blender -b --factory-startup --python-exit-code 1 -P scripts/editor.py
 
 ## 致谢与许可
 
-感谢 **Osada（@osadavc）**。本项目的赛车建模、转播机位与交互设计参考了他的 F1 回放作品，并在项目所有者确认的授权范围内复用车队素材、引擎音色、Python 建模函数与护网分段逻辑。上游原始素材作为构建依赖获取，本仓库不授予第三方素材的再分发权。
+感谢 **Osada（@osadavc）**。本项目的赛车建模、转播机位与交互设计参考了他的 F1 回放作品
 
 - 正赛衍生数据来自 [OpenF1](https://openf1.org/)，按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 共享。
 - 城市轮廓与封面底图 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，地理数据库适用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。
