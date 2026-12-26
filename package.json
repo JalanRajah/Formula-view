@@ -9,6 +9,7 @@
     "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
     "prebuild": "npm run assets",
     "build": "tsc --noEmit && vite build",
+    "build:pages": "npm run build -- --base=./",
     "preview": "vite preview --host 0.0.0.0 --port 3000 --strictPort",
     "models": "blender -b -t 3 --factory-startup --python-exit-code 1 -P scripts/models.py",
     "data": "python3 scripts/race.py && python3 scripts/racing_line.py && python3 scripts/analysis_feed.py",

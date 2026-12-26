@@ -1,6 +1,6 @@
 # V7 巴库街景与赛道路面
 
-[旧城入口对照](http://localhost:3000/compare.html#approach) · [城堡段车载](http://localhost:3000/?driver=3&t=1365.75&camera=tcam&pip=0) · [15 号弯前跟拍](http://localhost:3000/?driver=3&t=1381.67&camera=chase&pip=0)
+[旧城入口对照](https://jalanrajah.github.io/Formula-2026Baku/compare.html#approach) · [城堡段车载](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&t=1365.75&camera=tcam&pip=0) · [15 号弯前跟拍](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&t=1381.67&camera=chase&pip=0)
 
 ## 从脚本到画面
 

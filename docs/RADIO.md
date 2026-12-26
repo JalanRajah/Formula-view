@@ -2,7 +2,7 @@
 
 [打开 23 段正赛通话的时间索引](RADIO-TIMES.md) · 运行 `python3 scripts/radio_times.py` 可更新索引。
 
-浏览器会等待你主动点播放。打开[拉塞尔驾驶舱 44:04.930](http://localhost:3000/?driver=63&camera=cockpit&t=2644.93)测试完整录音。从[第一句 44:06.790](http://localhost:3000/?driver=63&camera=cockpit&t=2646.79)可以直接听到他请求检查轮胎。录音时间对应巴库当地 15:47:56。通话期间车辆和环境声会自动降低。
+浏览器会等待你主动点播放。打开[拉塞尔驾驶舱 44:04.930](https://jalanrajah.github.io/Formula-2026Baku/?driver=63&camera=cockpit&t=2644.93)测试完整录音。从[第一句 44:06.790](https://jalanrajah.github.io/Formula-2026Baku/?driver=63&camera=cockpit&t=2646.79)可以直接听到他请求检查轮胎。录音时间对应巴库当地 15:47:56。通话期间车辆和环境声会自动降低。
 
 ## 画面和声音
 
@@ -17,9 +17,9 @@
 
 | 主画面 | 声音 | 时间定位 |
 | --- | --- | --- |
-| [电视转播跟拍拉塞尔](http://localhost:3000/?driver=63&t=2957&camera=tv&pip=0) | 转播精选，可能是其他车手 | 00:49:20.853，OpenF1 消息发布 |
-| [维斯塔潘车载](http://localhost:3000/?driver=3&t=2923&camera=tcam&pip=0) | 仅维斯塔潘 | 00:48:46.930，文件名标记巴库 15:52:38 |
-| [拉塞尔车载](http://localhost:3000/?driver=63&t=2923&camera=tcam&pip=0) | 仅拉塞尔 | 此时没有维斯塔潘的声音和字幕 |
+| [电视转播跟拍拉塞尔](https://jalanrajah.github.io/Formula-2026Baku/?driver=63&t=2957&camera=tv&pip=0) | 转播精选，可能是其他车手 | 00:49:20.853，OpenF1 消息发布 |
+| [维斯塔潘车载](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&t=2923&camera=tcam&pip=0) | 仅维斯塔潘 | 00:48:46.930，文件名标记巴库 15:52:38 |
+| [拉塞尔车载](https://jalanrajah.github.io/Formula-2026Baku/?driver=63&t=2923&camera=tcam&pip=0) | 仅拉塞尔 | 此时没有维斯塔潘的声音和字幕 |
 
 ## 如何收听
 

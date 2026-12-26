@@ -4,12 +4,12 @@
 
 | 画面 | 时间（秒） | 关注点 |
 |---|---:|---|
-| [2 号弯后直道](http://localhost:3000/?driver=3&t=1326.33&camera=chase&pip=0) | 1326.33 | 沥青、车道分缝、钢缆、商铺 |
-| [服务区](http://localhost:3000/?driver=3&t=1330.024&camera=chase&pip=0) | 1330.024 | 路侧设备和树阵 |
-| [城堡爬坡](http://localhost:3000/?driver=3&t=1365.75&camera=tcam&pip=0) | 1365.75 | 石墙前折线和窄路护栏 |
-| [旧城看台](http://localhost:3000/?driver=3&t=1375.45&camera=chase&pip=0) | 1375.45 | 看台桁架、观众、沿街阳台 |
-| [海滨大道](http://localhost:3000/?driver=3&t=1407.09&camera=chase&pip=0) | 1407.09 | 公园、指示牌和折角围栏 |
-| [全景](http://localhost:3000/?driver=3&t=1326.33&camera=map&pip=0) | 1326.33 | 弧形海岸线、公园和路网 |
+| [2 号弯后直道](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&t=1326.33&camera=chase&pip=0) | 1326.33 | 沥青、车道分缝、钢缆、商铺 |
+| [服务区](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&t=1330.024&camera=chase&pip=0) | 1330.024 | 路侧设备和树阵 |
+| [城堡爬坡](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&t=1365.75&camera=tcam&pip=0) | 1365.75 | 石墙前折线和窄路护栏 |
+| [旧城看台](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&t=1375.45&camera=chase&pip=0) | 1375.45 | 看台桁架、观众、沿街阳台 |
+| [海滨大道](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&t=1407.09&camera=chase&pip=0) | 1407.09 | 公园、指示牌和折角围栏 |
+| [全景](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&t=1326.33&camera=map&pip=0) | 1326.33 | 弧形海岸线、公园和路网 |
 
 详见 [V7 脚本与环境](ENVIRONMENT.md)。
 

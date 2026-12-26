@@ -1,6 +1,6 @@
 # 车手视角与赛道全景
 
-[第 27 圈全景](http://localhost:3000/?driver=3&t=2820&camera=map) · [重启进 1 号弯](http://localhost:3000/?driver=43&t=4058&camera=tcam) · [哈贾尔跟随皮亚斯特里](http://localhost:3000/?driver=6&t=4619&camera=tcam) · [拉塞尔下坡](http://localhost:3000/?driver=63&t=5845.4&camera=cockpit) · [维斯塔潘冲刺](http://localhost:3000/?driver=3&t=5878&camera=tcam)
+[第 27 圈全景](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&t=2820&camera=map) · [重启进 1 号弯](https://jalanrajah.github.io/Formula-2026Baku/?driver=43&t=4058&camera=tcam) · [哈贾尔跟随皮亚斯特里](https://jalanrajah.github.io/Formula-2026Baku/?driver=6&t=4619&camera=tcam) · [拉塞尔下坡](https://jalanrajah.github.io/Formula-2026Baku/?driver=63&t=5845.4&camera=cockpit) · [维斯塔潘冲刺](https://jalanrajah.github.io/Formula-2026Baku/?driver=3&t=5878&camera=tcam)
 
 链接打开后按空格播放。尝试以 0.5 倍速看 1 号弯。3 是车载，1 是驾驶舱，2 是头盔，8 是航拍，0 是赛道全景。画中画开启时点击小窗可互换镜头。
 
