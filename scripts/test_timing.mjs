@@ -5,16 +5,30 @@ import { strict as assert } from 'node:assert'
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export * from './src/timing'; export * from './src/data'",
+    contents:
+      "export * from './src/timing'; export * from './src/data';export {gapConflicts,battlePlan} from './src/tower';export {teamBadge} from './src/badges'",
     resolveDir: process.cwd(),
     loader: 'ts',
   },
+  loader: { '.css': 'empty' },
+  // Headless tests only use the tower's pure timing functions.
+  plugins: [
+    {
+      name: 'skip-dom-icons',
+      setup(ctx) {
+        ctx.onLoad({ filter: /src\/icons\.ts$/ }, () => ({ contents: 'export const icon = () => ""' }))
+      },
+    },
+  ],
   platform: 'node',
   format: 'esm',
   bundle: true,
   write: false,
 })
 const {
+  gapConflicts,
+  battlePlan,
+  teamBadge,
   Trace,
   ms,
   rank,
@@ -39,7 +53,10 @@ assert.deepEqual([r.session, r.meeting, r.circuit], [11377, 1295, 144])
 const traces = drivers.map((d) => new Trace(d, raw, r.hz))
 let count = 0
 const events = keyEvents(r)
-assert.equal(events.length, 29)
+assert.equal(events.length, 30)
+const lock = events.find(([, label]) => label === '皮亚斯特里锁死前轮')
+assert.equal(lock[0], by(81).cross[38])
+assert.equal(lock[3], 81)
 for (const [t, , label, n] of events) assert.ok(by(n) && t >= 0 && t <= r.duration, label)
 for (const tr of traces) {
   const d = tr.d
@@ -125,3 +142,42 @@ console.log(
     count +
     ' laps across 22 drivers, all distance profiles, positions, best laps, pit precision, incidents, flag order and final standings.'
 )
+
+// The replay and the tower must derive the same status after a backwards seek.
+const atTime = (t) =>
+  timing(
+    traces.map((tr) => tr.sample(t, road)),
+    t,
+    r
+  )
+const plan = battlePlan(r)
+assert.ok(plan.length > 0)
+for (const { start, end } of plan) {
+  assert.ok(start >= 60 && start < end && end <= drivers[0].end)
+  for (const [a, b] of r.sc) assert.ok(start >= b + 40 || end <= a - 45)
+}
+for (const [t, iv] of [
+  [5879, 0.4],
+  [5701, 0.62],
+]) {
+  const duel = plan.find((slot) => slot.start <= t && slot.end > t)
+  assert.equal(duel?.place, 0)
+  const [a, b] = atTime(t)
+  assert.equal(duel.pair, a.driver.n * 100 + b.driver.n)
+  assert.equal(b.interval, iv)
+}
+assert.deepEqual(
+  atTime(13.43)
+    .slice(1, 3)
+    .map((x) => x.driver.code),
+  ['PIA', 'LEC']
+)
+assert.equal(gapConflicts(atTime(13.43)).has(1), false)
+assert.ok([1, 2, 3, 4].every((i) => gapConflicts(atTime(11.46)).has(i)))
+for (const mode of [0, 1, 2]) {
+  const marks = drivers.map((d) => teamBadge(d.team, mode))
+  assert.ok(marks.every((mark) => mark.includes('<svg') && mark.includes('data-team-mark=')))
+  assert.equal(new Set(marks).size, 11)
+  assert.notEqual(teamBadge(by(3).team, mode), teamBadge(by(30).team, mode))
+}
+console.log('Checked ' + plan.length + ' battle windows, opening overlaps and 33 team badge states.')

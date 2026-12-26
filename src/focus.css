@@ -1,0 +1,442 @@
+:root {
+  --card-h: clamp(56px, 9.5dvh, 69px);
+}
+
+#card {
+  --detail-height: 49px;
+  --soft-card: #c3c8d6;
+  position: absolute;
+  right: var(--edge);
+  bottom: calc(var(--edge) + var(--bar-h) + 13px);
+  width: min(680px, 100% - var(--edge) * 2 - 302px);
+  height: var(--card-h);
+  display: flex;
+  align-items: stretch;
+  box-shadow: 0 8px 28px #04050c60;
+  background: #171923;
+  color: #f7f8fc;
+  font: 500 14px/1.3 var(--ui);
+  font-stretch: 108%;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+  container-type: inline-size;
+}
+#hud.inspect #card {
+  display: none;
+}
+#card:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#card #position {
+  width: 7.35%;
+  background: #0c0d15;
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 4.27cqw;
+  font-weight: 730;
+}
+#card #position.retired {
+  font-size: 2.7cqw;
+}
+#card #position.p1 {
+  background: #d8200f;
+}
+#card #pilot {
+  display: flex;
+  width: 38.25%;
+  padding: 0 1.91cqw;
+  justify-content: space-between;
+  align-items: center;
+  line-height: 1.08;
+  background: #1a1e2c;
+  gap: 0.5cqw;
+}
+#card #identity {
+  min-width: 0;
+  white-space: nowrap;
+}
+#card #identity small {
+  color: var(--soft-card);
+  display: block;
+  font-size: max(12px, 1.91cqw);
+}
+#card #identity strong,
+#card #number {
+  color: var(--accent);
+}
+#card #identity strong {
+  display: block;
+  font-size: 3.38cqw;
+  font-weight: 820;
+  letter-spacing: -0.015em;
+}
+#card #identity em {
+  font-style: normal;
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  text-transform: uppercase;
+  height: 15px;
+  font-size: max(11px, 1.77cqw);
+  font-weight: 650;
+}
+#card #number {
+  font-size: 5.59cqw;
+  font-weight: 870;
+  letter-spacing: -0.05em;
+}
+#card #revs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 88fr 38fr 134fr 110fr;
+  align-items: center;
+  position: relative;
+  padding-top: 5px;
+  min-width: 0;
+}
+#card #lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: #323644;
+  overflow: hidden;
+}
+#card #lights i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  transform: scaleX(var(--power, 0));
+  background: var(--accent);
+}
+#card #rpm {
+  position: absolute;
+  clip-path: inset(50%);
+}
+#card .sensor {
+  font-size: max(12px, 1.84cqw);
+  color: var(--soft-card);
+  text-align: center;
+  white-space: nowrap;
+}
+#card .sensor b {
+  display: block;
+  font-size: 4.27cqw;
+  font-weight: 750;
+  line-height: 1.14;
+  color: white;
+}
+#card .pedals {
+  display: grid;
+  gap: 7px;
+  padding: 0 2.35cqw;
+  color: var(--soft-card);
+  font-size: 12px;
+}
+#card .pedals label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 5.15cqw 1fr;
+  gap: 1.03cqw;
+  white-space: nowrap;
+}
+#card .pedals span {
+  height: 8px;
+  background: #303342;
+}
+#card .pedals i {
+  display: block;
+  height: 100%;
+  background: #57d98a;
+}
+#card #brake {
+  background: #ff6b6b;
+}
+#card .rubber {
+  border-left: 1px solid #e2e8ff24;
+  padding-left: 1.91cqw;
+  display: flex;
+  align-items: center;
+  gap: 1.47cqw;
+  height: 41px;
+  font-size: max(12px, 2cqw);
+  white-space: nowrap;
+}
+#card #tyre {
+  width: max(22px, 4cqw);
+  height: max(22px, 4cqw);
+  font-size: max(12px, 1.91cqw);
+  border: 3px solid;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: #0c0d15;
+}
+#card #age {
+  display: block;
+  color: var(--soft-card);
+  font-size: 12px;
+}
+#card #turnHint {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 5px;
+  color: white;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1;
+  text-shadow:
+    0 1px 4px black,
+    0 0 15px #0007;
+  transition: transform 0.15s ease;
+  pointer-events: none;
+}
+#card #turnNumber {
+  font-size: 27px;
+  font-weight: 800;
+}
+#card #pitClock,
+#card #flagTime {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 3.8cqw;
+  padding: 0 2.5cqw;
+  border-top: 4px solid #ffcf3f;
+  white-space: nowrap;
+  font-size: max(12px, 2.05cqw);
+}
+#card #pitAction {
+  color: #ffcf3f;
+  font-weight: 700;
+}
+#card #pitClock b,
+#card #flagTime b {
+  font-size: 3.53cqw;
+  font-weight: 750;
+  margin-left: auto;
+}
+#card #stopTime {
+  display: inline-block;
+  min-width: 5.8cqw;
+  text-align: right;
+}
+#card #flagTime {
+  border-color: var(--accent);
+}
+#card #splits {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  height: var(--detail-height);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  background: #2a2d3b;
+  color: #cccfda;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(5px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0.15s;
+  white-space: nowrap;
+  text-align: center;
+}
+#card #splits b {
+  font-weight: 750;
+  color: white;
+  margin-left: 0.88cqw;
+}
+#card #splits button {
+  height: 100%;
+  gap: 0;
+}
+#card #splits button:disabled {
+  pointer-events: none;
+}
+#card:focus-within #splits {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+#card:focus-within #turnHint {
+  transform: translateY(calc(-1 * var(--detail-height)));
+}
+@media (hover: hover) {
+  #card:hover #splits {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+  #card:hover #turnHint {
+    transform: translateY(calc(-1 * var(--detail-height)));
+  }
+}
+@media (max-width: 759px) {
+  :root {
+    --card-h: 52px;
+  }
+  #card {
+    bottom: calc(var(--edge) + var(--bar-h) + 6px);
+    width: calc(100% - var(--edge) * 2);
+    --detail-height: 44px;
+  }
+  #card #turnHint {
+    bottom: calc(100% + 58px);
+    font-size: 13px;
+  }
+  #tower.short ~ #card #turnHint {
+    bottom: calc(100% + 10px);
+  }
+  #card #turnNumber {
+    font-size: 22px;
+  }
+  #card #identity small {
+    display: none;
+  }
+  #card #identity strong {
+    font-size: min(3.38cqw, 19px);
+  }
+  #card #number {
+    font-size: min(5.59cqw, 29px);
+  }
+  #card #position,
+  #card .sensor b {
+    font-size: min(4.27cqw, 23px);
+  }
+  #card .rubber {
+    height: 35px;
+  }
+  #card #lights {
+    height: 3px;
+  }
+  #card #revs {
+    padding-top: 3px;
+  }
+  #card #pitClock b,
+  #card #flagTime b {
+    font-size: min(3.53cqw, 19px);
+  }
+}
+@media (max-height: 500px) and (max-width: 759px) {
+  :root {
+    --card-h: 42px;
+  }
+  #card .sensor b {
+    font-size: min(4.27cqw, 19px);
+  }
+  #card .pedals {
+    gap: 2px;
+  }
+}
+@container (max-width:599px) {
+  #card #splits {
+    font-size: 12px;
+  }
+  #card #splits button {
+    flex-direction: column;
+  }
+  #card #splits b {
+    display: block;
+    margin: 0;
+  }
+  #card .pedals label {
+    grid-template-columns: 27px 1fr;
+  }
+  #card .pedals {
+    padding: 0 1.4cqw;
+  }
+  #card .rubber {
+    padding-left: 1.2cqw;
+    gap: 0.8cqw;
+  }
+  #card #identity em {
+    font-size: 11px;
+    font-stretch: 100%;
+  }
+  #card #identity em svg {
+    max-width: 19px;
+  }
+  #card #pitClock,
+  #card #flagTime {
+    padding: 0 1.6cqw;
+    gap: 2cqw;
+  }
+}
+@container (max-width:479px) {
+  #card #position {
+    width: 9%;
+    font-size: 18px;
+  }
+  #card #pilot {
+    width: 39%;
+    padding: 0 1.5cqw;
+  }
+  #card #identity strong {
+    font-size: 3.8cqw;
+    font-stretch: 100%;
+  }
+  #card #identity em {
+    font-size: 10px;
+  }
+  #card #number,
+  #card .pedals {
+    display: none;
+  }
+  #card #revs {
+    grid-template-columns: 38fr 19fr 43fr;
+  }
+  #card .sensor b {
+    font-size: 19px;
+  }
+  #card .sensor {
+    font-size: 11px;
+  }
+  #card #tyre {
+    width: 20px;
+    height: 20px;
+    border-width: 2px;
+  }
+  #card #age,
+  #card .rubber {
+    font-size: 11px;
+  }
+  #card #pitClock,
+  #card #flagTime {
+    line-height: 1.35;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    padding: 0 2cqw;
+    border-top-width: 3px;
+  }
+  #card #pitClock b,
+  #card #flagTime b {
+    font-size: 15px;
+  }
+  #card #pitClock div {
+    grid-column: span 2;
+  }
+  #card #stopTime {
+    float: right;
+  }
+}
+@container (max-width:369px) {
+  #card #identity em svg {
+    max-width: 15px;
+  }
+  #card #identity em {
+    font-size: 10px;
+    letter-spacing: -0.025em;
+  }
+  #card #splits {
+    font-size: 11px;
+  }
+}

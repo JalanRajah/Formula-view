@@ -8,25 +8,43 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3000 --strictPort",
     "models": "blender -b -t 3 --factory-startup --python-exit-code 1 -P scripts/models.py",
-    "data": "python3 scripts/race.py && python3 scripts/analysis_feed.py",
+    "data": "python3 scripts/race.py && python3 scripts/racing_line.py && python3 scripts/analysis_feed.py",
     "test": "python3 scripts/verify.py && npm run test:timing",
     "test:timing": "node scripts/test_timing.mjs",
     "test:panel": "python3 scripts/check_panel.py",
     "test:browser": "python3 scripts/browser.py",
-    "offline": "npm run build && node scripts/offline.mjs"
+    "test:lines": "node --no-warnings --experimental-transform-types scripts/test_lines.mjs",
+    "test:overview": "python3 scripts/check_overview.py",
+    "test:hud": "python3 scripts/check_hud.py",
+    "test:audio": "python3 scripts/check_audio.py",
+    "offline": "npm run build && node scripts/offline.mjs",
+    "test:director": "node scripts/test_director.mjs",
+    "test:cameras": "python3 scripts/cameras.py",
+    "test:broadcast": "python3 scripts/check_director.py",
+    "test:controls": "python3 scripts/check_transport.py dist",
+    "test:tower": "python3 scripts/check_tower.py media/Baku-26.html",
+    "test:engines": "node scripts/check_motor.mjs",
+    "test:streets": "python3 scripts/test_streets.py"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.0",
     "@fontsource/barlow-condensed": "^6.0.0",
     "@fontsource/rajdhani": "^5.3.1",
     "lucide": "^1.96.0",
-    "three": "^0.180.0"
+    "three": "^0.180.0",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
   },
   "devDependencies": {
     "@types/three": "^0.180.0",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
+    "three-mesh-bvh": "^0.9.8",
     "typescript": "^5.9.3",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0"
   }
 }

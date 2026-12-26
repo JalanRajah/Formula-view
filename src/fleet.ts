@@ -8,7 +8,7 @@ import { replacements } from './overrides'
 export interface TeamCar {
   root: Group
   anchors?: Record<string, { p: Vector3; pitch: number; yaw: number; fov: number }>
-  pip(on: boolean): void
+  pip(mode: string): void
   prepare(): Promise<void>
   update(state: State, eye: Vector3, focused: boolean, mode: string, time: number): void
 }

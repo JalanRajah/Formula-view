@@ -1,3 +1,7 @@
+import { wear } from './wear'
+import { districtMeshes, type District } from './district'
+import { services } from './service'
+import { type Trace } from './data'
 import { grandstandCrowd, paddockGlass, signalRack } from './straight'
 import { streetTrees } from './trees'
 import { useSurfaces } from './surfaces'
@@ -19,6 +23,7 @@ class Batch {
   uv: number[] = []
   color: number[] = []
   ix: number[] = []
+  asphalt: number[] = []
   quad(a: Point, b: Point, c: Point, d: Point, color: T.Color, u: number, v: number) {
     const i = this.p.length / 3
     for (const x of [a, b, c, d]) {
@@ -36,13 +41,21 @@ class Batch {
       ['color', this.color, 3],
     ] as const)
       g.setAttribute(key, new T.Float32BufferAttribute(data, n))
+    if (this.asphalt.length) g.setAttribute('aRoad', new T.Float32BufferAttribute(this.asphalt, 4))
     g.setIndex(this.ix)
     g.computeVertexNormals()
     g.computeBoundingSphere()
     return new T.Mesh(g, material)
   }
 }
-export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
+export function city(
+  scene: T.Scene,
+  road: Road,
+  landmarks: T.Group,
+  districtData: District,
+  equipment: T.Group,
+  traces: Trace[]
+) {
   const { dictionary, texture } = textures(),
     rnd = generator(92026),
     detail = generator(8045)
@@ -183,53 +196,8 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
   scene.add(sky)
   scene.fog = new T.FogExp2(0xc6e0f0, 0.00152)
   const coast = orient(0)
-  const blue = '#34869b'
-  texture(
-    'water',
-    canvas(1024, 512, (c) => {
-      const r = generator(499)
-      c.fillStyle = '#267e95'
-      c.fillRect(0, 0, 1024, 512)
-      for (let i = 0; i < 23500; i++) {
-        c.fillStyle = i % 3 ? '#a7eeee24' : '#104f6535'
-        c.fillRect(r() * 1024, r() * 512, 1 + 27 * r() ** 2, 0.35 + 1.1 * r())
-      }
-    })
-  )
   const root = q(0)
   const district = (s: number, d: number, h: number) => plus(forward(side(root, d, coast), s, coast), h)
-  sector = -2
-  box(district(-920, -1700, -14), coast, 3600, 10, 7100, blue)
-  quad(
-    'water',
-    district(-4340, -2600, -3.91),
-    district(2200, -2600, -3.91),
-    district(2200, -101, -3.91),
-    district(-4340, -101, -3.91),
-    '#fff',
-    50,
-    39
-  )
-  box(district(-845, 735, -15), coast, 1670, 13, 5500, '#aca392')
-  // A street network visible from the helicopter. The quays follow the main straight.
-  for (let j = 0; j < 16; j++) {
-    box(district(-874, j * 84 + 32, -2.51), coast, 9, 0.61, 3620, '#87837e')
-  }
-  for (let j = 0; j < 31; j++) {
-    box(district(629 - j * 99, 641, -2.58), coast, 1430, 0.69, 7, '#86817a')
-  }
-  box(district(-799, -88, -3.2), coast, 11, 1.64, 3062, '#cfbc99')
-  box(district(-788, -100, -3.2), coast, 13, 1.7, 3065, '#777676')
-  for (let j = 0; j < 83; j++) {
-    const p = district(654 - j * 34, -110, -3.7)
-    box(p, coast, 5, 1.76, 27, '#d0c5b3')
-  }
-  box(district(-1930, -372, -17), coast, 700, 15, 1380, '#b2ac96')
-  for (let i = 0; i < 170; i++) {
-    const x = -2500 + rnd() * 3650,
-      d = rnd() * 64 - 80
-    box(district(x, d, -3), coast, rnd() * 18 + 5, 3, 15 + rnd() * 60, i % 3 ? '#92a46d' : '#b7b19c')
-  }
   // Accurate 1 m road centre samples. The strips are in short culling cells.
   let ranges = [
     0, 216, 290, 640, 1500, 1715, 2050, 2480, 2690, 2900, 3200, 3530, 3770, 4120, 4600, 5010, 5250, 5570,
@@ -252,6 +220,7 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
     return road.width(s)
   }
   const chunks = 24
+  const tread = wear(road, traces)
   for (let i = 0; i < chunks; i++) {
     sector = i
     const begin = Math.floor((i * L) / chunks),
@@ -273,8 +242,11 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
         const k = 'asphalt|' + sector
         if (!cells.has(k)) cells.set(k, new Batch())
         const cell = cells.get(k)!
-        const scuff = 1 - 0.19 * Math.max(0, ...turns.map((t) => 1 - Math.abs(t - 23 - (s + e) / 2) / 48))
-        cell.quad(a, bb, c, d, new T.Color().setScalar(scuff), 1, 1)
+        cell.quad(a, bb, c, d, new T.Color(0xffffff), 1, 1)
+        tread(s, w, w, cell.asphalt)
+        tread(s, -w, w, cell.asphalt)
+        tread(e, -v, v, cell.asphalt)
+        tread(e, v, v, cell.asphalt)
         cell.uv.splice(-8, 8, 0, s / 17, 1, s / 17, 1, e / 17, 0, e / 17)
         if (j < 535 || j > 5740) {
           cell.quad(
@@ -286,6 +258,10 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
             1,
             1
           )
+          tread(s, w, -pitWidth(s), cell.asphalt)
+          tread(s, pitWidth(s), -pitWidth(s), cell.asphalt)
+          tread(e, pitWidth(e), -pitWidth(e), cell.asphalt)
+          tread(e, v, -pitWidth(e), cell.asphalt)
           cell.uv.splice(-8, 8, 0, s / 17, 0.69, s / 17, 0.69, e / 17, 0, e / 17)
           for (const x of [9.6, 15.6]) if (s > 5795 || s < 260) flat(s, e, x, x + 0.12, 0.016, '#e9eced')
         }
@@ -295,13 +271,13 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
           const out = r * h,
             out2 = r * h2
           quad(
-            s > 2420 && s < 3250 ? 'walk' : 'solid',
+            'walk',
             q(s, out, -0.19),
-            q(s, r * 39, -0.37),
-            q(e, r * 39, -0.37),
+            q(s, r * (h + 8), -0.26),
+            q(e, r * (h2 + 8), -0.26),
             q(e, out2, -0.19),
-            s > 2420 && s < 3250 ? '#f5efe7' : '#b6ac96',
-            5,
+            s > 2420 && s < 3250 ? '#f5efe7' : '#e2e1de',
+            1.5,
             (e - s) / 6
           )
           // Historic gate approach has a painted crossing, not a continuous racing kerb.
@@ -424,15 +400,42 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
             const historic = m > 2550 && m < 3030
             const panel = historic ? (m < 2728 ? 'ad5' : m < 2744 ? 'ad6' : m < 2860 ? 'ad7' : 'ad5') : ad
             wall(a, z, l - 0.028 * r, 0.1, 0.974, '#fff', panel, step === 1 ? 2 : 1, 1, k - 0.028 * r)
-            if (historic) {
-              const v0 = q(a, l, 1.17),
-                v1 = q(z, k, 1.17)
-              quad('solid', v0, v1, q(z, k + r * 0.36, 1.17), q(a, l + r * 0.36, 1.17), '#c6bfae')
-              block(a, l, 1.12, 0.075, 0.083, 2.74, '#666763')
-              for (const y of [1.31, 3.76])
-                wall(a, z, l - 0.03 * r, y, 0.041, '#6c706e', 'solid', 1, 1, k - 0.03 * r)
+            const inside = (s: number, d: number, y: number, x = 0) => q(s, d + r * x, y)
+            const post = (s: number, d: number) => {
+              const at = (x: number, y: number) => inside(s, d, y, x)
+              block(s, d + r * 0.143, 1.14, 0.236, 0.24, 0.14, '#797d7c')
+              block(s, d + r * 0.139, 1.28, 0.085, 0.137, 2.45, '#515961')
+              block(s, d + r * 0.062, 1.21, 0.14, 0.034, 2.51, '#919b9c')
+              block(s, d + r * 0.23, 1.21, 0.132, 0.036, 2.49, '#737e82')
+              if (!historic) {
+                girder(at(0.14, 3.68), at(-0.4, 4.1), 0.064, '#606a70')
+                girder(at(0.16, 3.28), at(-0.18, 3.93), 0.022, '#555e64')
+              }
+              for (const y of [1.29, 2.28, 3.66])
+                block(s, d + r * 0.015, y, 0.177, 0.079, 0.064, '#4b5259')
             }
-            wall(a, z, l, 1.16, 2.62, '#fff', 'wire', step === 1 ? 2 : 1, 1, k)
+            const bays = Math.max(1, Math.round((z - a) / 4))
+            for (let u = 0; u < bays; u++)
+              post(T.MathUtils.lerp(a, z, u / bays), T.MathUtils.lerp(l, k, u / bays))
+            quad(
+              'solid',
+              q(a, l, 1.17),
+              q(z, k, 1.17),
+              inside(z, k, 1.17, 0.37),
+              inside(a, l, 1.17, 0.37),
+              '#c4c1b8'
+            )
+            wall(a, z, l - r * 0.035, 1.067, 0.038, '#575857', 'solid', 1, 1, k - r * 0.035)
+            wall(a, z, l - r * 0.012, 0.0, 0.075, '#54504a', 'solid', 1, 1, k - r * 0.012)
+            wall(a, z, l, 1.17, 2.55, '#fff', 'wire', (z - a) * 0.5, 1, k)
+            for (const y of [1.22, 2.215, 3.705])
+              wall(a, z, l - r * 0.025, y, 0.022, '#525c61', 'solid', 1, 1, k - r * 0.025)
+            if (!historic) {
+              const a1 = inside(a, l, 4.088, -0.44),
+                b1 = inside(z, k, 4.088, -0.44)
+              quad('wire', q(a, l, 3.715), q(z, k, 3.715), b1, a1, '#fff', (z - a) * 0.5, 0.227)
+              girder(a1, b1, 0.018, '#485257')
+            }
           }
           if (hasPit && (m > 5890 || m < 395)) {
             wall(a, z, pitInner(a), -0.05, 1.2, '#eaeae4', 'solid', 1, 1, pitInner(z))
@@ -449,16 +452,34 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
               pitInner(z) - 0.035
             )
             if (m < 260 || m > 5890)
-              wall(a, z, pitInner(a), 1.15, 1.44, '#fff', 'wire', step === 1 ? 2 : 1, 1, pitInner(z))
+              wall(a, z, pitInner(a), 1.15, 1.44, '#fff', 'wire', (z - a) * 0.5, 0.564, pitInner(z))
           }
         }
         const f = r * w
-        block(j, f, 1, 0.08, 0.102, 2.93, '#56606a')
         const median = r === 1 && ((m >= 2110 && m <= 2535) || (m >= 4660 && m <= 5090))
-        if (!median && j % 3 === 0 && m > 650 && m < 5710 && !turn && !(m > 2580 && m < 2950)) {
-          block(j, f + r * 1.7, -0.5, 0.15, 0.16, 9, '#505862')
-          block(j, f, 8.28, 0.13, 3.6, 0.17, '#69717a')
-          block(j, f - r * 1.65, 8.12, 0.54, 0.96, 0.24, '#d0d2ce')
+        if (
+          !median &&
+          Math.floor((j + (r > 0 ? 16 : 0)) / 36) !== Math.floor((b + (r > 0 ? 16 : 0)) / 36) &&
+          m > 650 &&
+          m < 5710 &&
+          !turn &&
+          !(m > 2580 && m < 2950)
+        ) {
+          const lamp = (x: number, y: number) => q(j, f + r * x, y)
+          const metal = m > 2180 && m < 4150 ? '#413c36' : '#60676b'
+          block(j, f + r * 1.61, -0.31, 0.29, 0.28, 0.9, '#575759')
+          block(j, f + r * 1.61, 0.53, 0.136, 0.14, 7.41, metal)
+          for (const y of [0.63, 1.11, 7.55]) block(j, f + r * 1.61, y, 0.205, 0.215, 0.084, '#afa593')
+          girder(lamp(1.61, 7.85), lamp(0.95, 8.63), 0.07, metal)
+          girder(lamp(0.95, 8.63), lamp(-1.44, 8.89), 0.06, metal)
+          girder(lamp(1.61, 7.57), lamp(-0.58, 8.8), 0.035, metal)
+          block(j, f - r * 1.54, 8.71, 0.39, 1.07, 0.17, metal)
+          block(j, f - r * 1.6, 8.65, 0.35, 0.86, 0.061, '#dedacc')
+          if (m > 2100 && m < 4200) {
+            girder(lamp(1.61, 6.09), lamp(2.94, 6.73), 0.048, metal)
+            block(j, f + r * 2.83, 6.07, 0.3, 0.32, 0.61, '#e1d5b9')
+            block(j, f + r * 2.83, 6.62, 0.46, 0.45, 0.16, metal)
+          }
         }
       }
     }
@@ -476,6 +497,16 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
       )
   // Individual static helpers share the cell's material batches.
   texture('absheron', grandstandCrowd(), true)
+  texture('fans', districtData.audience, true)
+  function audience(start: number, end: number, d: number, h: number, row: number, tint: string) {
+    const selection = Math.abs(Math.floor(start * 1.52) + row * 5)
+    const u = (selection % 36) / 36,
+      v = (selection % 6) / 6 + 0.001
+    const width = (end - start) / 19.95
+    wall(start, end, d, h, 2.34, tint, 'fans')
+    const batch = cells.get('fans|' + sector)!
+    batch.uv.splice(-8, 8, u, v, u + width, v, u + width, v + 0.1646, u, v + 0.1646)
+  }
   texture('pitglazing', paddockGlass())
   texture('signals', signalRack())
   texture('pitboard', lettering('#AzerbaijanGP', '#f6f4ed', '#682842', 'bold 91px Barlow'))
@@ -496,15 +527,8 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
       )
     }
   }
-  for (let j = -117; j < 230; j += 6) {
-    for (const y of [1.24, 3.75]) wall(j, j + 6, -7.75, y, 0.055, '#5c666b')
-    block(j, -7.86, 1.16, 0.117, 0.123, 2.68, '#606973')
-    block(j, -7.825, 1.16, 0.27, 0.18, 0.22, '#83878a')
-    flat(j, j + 6, -7.84, -8.15, 1.178, '#c2c0b9')
+  for (let j = -117; j < 230; j += 4) {
     block(j, 7.96, 1.17, 0.09, 0.115, 1.45, '#757e85')
-    // Short outriggers on spectator side of the catch fencing.
-    girder(q(j, -7.86, 3.74), q(j, -8.46, 4.04), 0.047, '#68717b')
-    girder(q(j, -8.46, 4.04), q(j + 6, -8.46, 4.04), 0.016, '#535b61')
   }
   flat(93, 93.28, -7.8, 7.8, 0.02, '#fff')
   for (let i = 0; i < 22; i++) {
@@ -516,14 +540,67 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
   }
   for (let i = -730; i < 255; i += 9)
     for (const d of [-4.95, 0, 4.95]) if (i < -93 || i > 100) flat(i, i + 3, d, d + 0.11, 0.02, '#dadbce')
+  // Traces of municipal road markings. Break them before junctions and
+  // leave the narrow section against the fortress unmarked.
+  for (const [start, end, lanes] of [
+    [365, 583, 3],
+    [714, 1450, 4],
+    [1568, 1689, 3],
+    [1797, 2016, 3],
+    [2188, 2476, 2],
+    [2955, 3247, 2],
+    [3348, 3476, 2],
+    [3584, 3705, 2],
+    [3816, 4053, 3],
+    [4170, 4496, 3],
+    [4632, 4736, 3],
+    [4783, 4961, 2],
+    [5060, 5265, 4],
+  ]) {
+    for (let i = start; i < end; i += 9.7) {
+      sector = Math.floor((i * chunks) / L)
+      const w = road.width(i)
+      for (let j = 1; j < lanes; j++) {
+        const x = (j - lanes * 0.5) * Math.min(3.48, (w * 2 - 0.74) / lanes)
+        const tone = lanes === 2 ? '#b3aea0' : Math.floor(i / 60 + j) % 4 ? '#dbd7c6' : '#c9c6bc'
+        flat(i, i + 2.85, x - 0.062, x + 0.062, 0.014, tone)
+        if (Math.floor(i / 41) % 4 === 1) flat(i + 2.89, i + 3.09, x - 0.05, x + 0.05, 0.013, '#a9a699')
+      }
+    }
+  }
+  sector = 0
   for (const t of [300, 642, 1514, 2070, 2529, 3752, 4114]) {
     for (const n of [50, 100, 150]) sign(t - n, 2.18, 1.02, 0.75, 'brake' + n, -road.width(t - n) + 0.53)
   }
   for (const s of [106, 608, 1270, 1850, 2520, 3050, 3540, 4020, 4644, 5250, 5795]) {
+    sector = Math.floor((s * chunks) / L)
     const w = road.width(s)
     for (const r of [-1, 1]) block(s, r * (w + 0.29), 0, 0.79, 0.49, 7.9, '#585e67')
     block(s, 0, 5.56, 1.3, 2 * w + 1, 2.36, '#243647')
     sign(s - 0.68, 5.61, 2 * w + 0.88, 2.24, s === 106 ? 'ad4' : matAt(s))
+    if (s !== 106) {
+      sector = Math.floor((s * chunks) / L)
+      for (const r of [-1, 1]) {
+        const off = r * (w + 0.64)
+        block(s, off, -0.3, 1.26, 0.84, 0.92, '#929292')
+        for (const delta of [-0.63, 0.63]) {
+          block(s + delta, off, 0, 0.108, 0.29, 7.94, '#7b848a')
+          block(s + delta, 0, 5.49, 0.1, 2 * w + 1.49, 0.12, '#9aa09e')
+          block(s + delta, 0, 7.92, 0.1, 2 * w + 1.49, 0.08, '#8d908e')
+        }
+        for (let n = 0; n < 6; n++) {
+          const u = n % 2 ? 0.63 : -0.63
+          girder(q(s + u, off, n * 1.03), q(s - u, off, (n + 1) * 1.03), 0.064, '#aeb4b4')
+        }
+      }
+      for (let i = -w; i < w - 0.24; i += 1.13)
+        girder(q(s - 0.62, i, 5.48), q(s + 0.62, i + 1.1, 5.48), 0.04, '#889395')
+      for (const d of [-w * 0.72, 0, w * 0.72]) {
+        block(s, d, 5.31, 0.34, 0.4, 0.23, '#333840')
+        block(s - 0.18, d, 5.34, 0.07, 0.28, 0.125, '#11151b')
+      }
+      sign(s + 0.68, 5.62, 2 * w + 0.88, 2.22, matAt(s))
+    }
     if (s === 106) {
       const edge = w + 0.36
       const face = (x: number, y: number, width: number, h: number, id: string) => {
@@ -773,11 +850,31 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
   const stand = (s: number, r: number, rows = 11) => {
     const d = road.width(s) + 3
     const x = 20
+    sector = Math.floor((s * chunks) / L)
+    for (const y of [2.31, 2.84]) block(s, r * (d - 0.6), y, 20, 0.074, 0.07, '#959fa6')
+    for (let x = -9; x <= 9; x += 2) block(s + x, r * (d - 0.6), 1.9, 0.076, 0.074, 1, '#a3a8ab')
+    for (let j = -10; j < 10; j += 5) {
+      const y = rows * 0.58 + 5.48
+      girder(
+        q(s + j, r * (d + rows * 0.91), 1.9),
+        q(s + j + 5, r * (d + rows * 0.91), y - 0.21),
+        0.065,
+        '#596570'
+      )
+      girder(
+        q(s + j, r * (d + rows * 0.91), y - 0.21),
+        q(s + j + 5, r * (d + rows * 0.91), 1.9),
+        0.065,
+        '#69717a'
+      )
+      girder(q(s + j, r * (d + rows * 0.91), y - 2.1), q(s + j, r * (d - 1), y - 0.18), 0.08, '#76797c')
+    }
     for (let j = 0; j < rows; j++) {
       const b = (d + j * 0.92) * r,
         h = 1.82 + j * 0.58
       block(s, b, h - 0.6, x, 1, 0.65, '#838b92')
-      wall(s - x / 2, s + x / 2, b, h, 1.65, '#ffffff', 'fans')
+      audience(s - x / 2 + 0.85, s + x / 2 - 0.29, b, h, j, j < 2 ? '#fff' : '#e0dfd8')
+      block(s - x / 2 + 0.33, b, h - 0.18, 0.72, 0.45, 0.31, '#afaea7')
     }
     block(s, r * d, 0, x, 0.92, 2.05, '#aab4bb')
     block(s, r * (d + rows * 0.93), -0.12, x, 0.75, rows * 0.58 + 2.4, '#788590')
@@ -808,7 +905,7 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
       block(s - 9.94 + gap * 0.5, d + 0.47, h - 0.3, gap, 0.45, 0.29, '#c5c2b8')
       const shade =
         j < 4 ? '#fffcf7' : ['#d8dada', '#e7e5de', '#d8dada', '#cdd0cf'][Math.floor(fansRng() * 4)]
-      wall(start, end, d, h, 1.65, shade, 'absheron', 0.94 + fansRng() * 0.18)
+      audience(start, end, d, h, j, shade)
       if (j % 2 === 0) {
         block(start + 0.03, d, h, 0.059, 0.06, 0.97, '#a6a9a8')
         if (j < 12) girder(q(start, d, h + 0.95), q(start, d - 1.84, h + 2.11), 0.035, '#b1b3b0')
@@ -1217,7 +1314,6 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
       box(corner(-0.43 * w, l * 0.173 * k, high * 0.25 + 0.24), a, 0.06, 0.63, 1.19, '#2e414a')
     }
   }
-  const roofs = ['#b27756', '#7c7880', '#9e6146', '#b5a191', '#736e60', '#907867', '#848c86']
   // Stone garden behind the fortress. Keep alleys between groups of roofs.
   for (let j = 0; j < 62; j++) {
     const s = 2565 + j * 7.5,
@@ -1228,17 +1324,6 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
     const bed = detail() > 0.4 ? '#767d56' : '#828258'
     box(p, a, 7.8 + detail() * 2.6, 2.06, 8.7, bed)
     plantTree(plus(p, 2.02), h - 1.15, a + detail() * Math.PI)
-  }
-  for (let s = 2550; s < 3200; s += 21) {
-    const a = orient(s)
-    for (let j = 0; j < 3; j++) {
-      const p = q(s, 49 + j * 23, -6)
-      if (!clear(p, 22)) continue
-      const h = 16 + rnd() * 9
-      box(p, a, 16, h, 19, '#ffedd1', 'face' + Math.floor(detail() * 3))
-      box(plus(p, h), a, 16.6, 0.73, 19.6, '#cdaf8a')
-      roof(plus(p, h + 0.73), a, 16, 19, roofs[Math.floor(detail() * roofs.length)])
-    }
   }
   // Closely spaced apartment blocks on the outside of the castle climb.
   for (let j = 0; j < 5; j++) {
@@ -1268,96 +1353,25 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
     }
     roof(plus(p, H + 0.1), a, 16, 17.7, '#907464')
   }
-  // Facades with recessed storeys, balconies, cornices and rooftop services.
-  for (let s = 0; s < L; s += 26) {
-    sector = 24 + Math.floor(s / 560)
-    for (const r of [-1, 1]) {
-      if (
-        s < 287 ||
-        s > 5690 ||
-        (s < 540 && r === 1) ||
-        (s > 2530 && s < 3040 && r === 1) ||
-        (s > 2732 && s < 2831 && r === -1) ||
-        (r < 0 && s > 4110) ||
-        (s > 5080 && r === 1 && s < 5300)
-      )
-        continue
-      const old = s > 2190 && s < 4120
-      const d = (old ? 21 : 33) + rnd() * 7
-      const base = q(s, d * r, -3)
-      if (!clear(base, old ? 17 : 23)) continue
-      const a = orient(s)
-      const h = old ? 16 + Math.floor(rnd() * 3) * 3.2 : 22 + Math.floor(rnd() * 6) * 4.18
-      const kind = Math.floor(rnd() * (old ? 3 : 6)),
-        w = old ? 18 : 25,
-        l = 22 + rnd() * 4
-      // On tight bends even a clear centre can put the balcony over the road.
-      if (!clear(base, Math.hypot(w, l) / 2 + (old ? 7 : 8))) continue
-      box(base, a, w, h, l, '#fff', 'face' + kind, 1, Math.max(1, h / 20))
-      for (const j of [6, h - 0.83, h]) box(plus(base, j), a, w + 1.24, 0.43, l + 0.82, '#e0ceaf')
-      if (kind <= 3) {
-        for (let j = 9; j < h - 1; j += 4.25) {
-          box(plus(side(base, -r * w * 0.5, a), j), a, 1.65, 0.28, l * 0.96, '#c6b8a0')
-          for (let k = -1; k <= 1; k++)
-            box(plus(forward(side(base, -r * (w / 2 + 0.78), a), k * 7, a), j), a, 0.1, 1, 4.6, '#6c6456')
-        }
-        for (const j of [-0.48, 0.48])
-          box(forward(side(base, -r * w * 0.5, a), l * j, a), a, 0.97, h, 0.88, '#ebe1ce')
+  const updateKit = services(scene, road, equipment)
+  const updateDistrict = districtMeshes(
+    scene,
+    districtData,
+    (id) => {
+      sector = id
+      return box
+    },
+    (x, y, z, height) => {
+      sector = 2000 + Math.floor(x / 240) * 30 + Math.floor(z / 240)
+      // Two intersecting crown cards for second-row trees.
+      const p = new V(x, y + height * 0.21, z)
+      for (const yaw of [x, x + Math.PI / 2]) {
+        const a = side(p, -height * 0.49, yaw),
+          b = side(p, height * 0.49, yaw)
+        quad('foliage', a, b, plus(b, height * 0.9), plus(a, height * 0.9), '#b8c994')
       }
-      if (old) {
-        roof(plus(base, h + 0.43), a, w, l, roofs[Math.floor(detail() * roofs.length)])
-        const front = side(base, (-r * w) / 2, a)
-        for (let j = 0; j <= 6; j++) {
-          const f = forward(front, l * (j / 6 - 0.5), a)
-          box(plus(f, 3), a, 0.53, h - 3, 0.47, '#e4cfac')
-          for (const y of [5.56, h - 1.37]) {
-            box(plus(f, y), a, 0.86, 0.41, 0.77, '#c4ac8e')
-            box(plus(f, y + 0.4), a, 0.98, 0.15, 0.97, '#eadabd')
-          }
-        }
-        for (let j = -1; j <= 1; j++) {
-          const f = side(forward(front, (j * l) / 3, a), -r * 1.04, a)
-          for (let y = 8.95; y < h - 2; y += 4.25) {
-            box(plus(f, y), a, 1.36, 0.28, l * 0.245, '#cca982')
-            box(plus(side(f, -r * 0.66, a), y + 1.16), a, 0.08, 0.084, l * 0.24, '#413630')
-            for (let b = -7; b <= 7; b++)
-              box(
-                plus(forward(side(f, -r * 0.66, a), b * l * 0.016, a), y + 0.28),
-                a,
-                0.041,
-                0.93,
-                0.045,
-                '#493a31'
-              )
-          }
-        }
-        continue
-      }
-      box(plus(base, h + 0.29), a, w * 0.75, 1.84, l * 0.71, '#adaaa3')
-      box(plus(base, h + 2.11), a, w * 0.46, 1.18, l * 0.32, '#a59c8c')
     }
-  }
-  sector = -1
-  // Distant blocks break up the roofline without adding meshes to close cameras.
-  for (let j = 0; j < 840; j++) {
-    const s = rnd() * 3100 - 2590,
-      d = rnd() * 1220 - 50
-    const p = district(s, d, -5)
-    if ((s > -240 && s < 220 && d < 196) || !clear(p, 78)) continue
-    const H = (s < -1400 ? 30 : 61) * rnd() + 14
-    box(
-      p,
-      coast + rnd() * 0.17,
-      28,
-      H,
-      27 + rnd() * 15,
-      '#eee9df',
-      'face' + Math.floor(rnd() * 6),
-      2,
-      Math.ceil(H / 19)
-    )
-    box(plus(p, H), coast, 23, 3, 26, '#cac5b9')
-  }
+  )
   for (let s = 0; s < L; s += 9) {
     sector = 37 + Math.floor(s / 650)
     for (const r of [-1, 1]) {
@@ -1399,13 +1413,25 @@ export function city(scene: T.Scene, road: Road, landmarks: T.Group) {
     meshes.push(m)
   }
   return {
-    update(eye: Point, map: boolean) {
+    update(eye: Point, map: boolean, focus = eye) {
       sky.position.copy(eye)
+      updateDistrict(focus, map)
+      updateKit(focus, map)
       for (const mesh of meshes) {
         const b = mesh.geometry.boundingSphere!
         mesh.visible = map
           ? mesh.userData.zone < 37
-          : eye.distanceTo(b.center) < b.radius + (mesh.userData.zone >= 37 ? 385 : 755)
+          : (focus === eye
+              ? eye.distanceTo(b.center)
+              : Math.min(eye.distanceTo(b.center), focus.distanceTo(b.center))) <
+            b.radius +
+              (mesh.userData.zone >= 1600
+                ? 520
+                : mesh.userData.zone >= 100
+                  ? 185
+                  : mesh.userData.zone >= 37
+                    ? 385
+                    : 755)
       }
     },
   }

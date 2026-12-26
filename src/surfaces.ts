@@ -1,3 +1,4 @@
+import { roadSurface } from './wear'
 import * as T from 'three'
 import { asset } from './data'
 const sources = ['white_sandstone_bricks', 'clean_asphalt']
@@ -46,14 +47,27 @@ export function useSurfaces(materials: Map<string, T.Material>) {
   })
   asphalt.onBeforeCompile = (shader) => {
     shader.uniforms.rubber = { value: rubber }
+    shader.vertexShader =
+      'attribute vec4 aRoad;varying vec4 roadData;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nroadData=aRoad;')
     shader.fragmentShader =
-      'uniform sampler2D rubber;\n' +
-      shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        `#include <map_fragment>
-       vec3 rubberTrack=texture2D(rubber,vMapUv*.25).rgb;
-       diffuseColor.rgb *= vec3(.93,.94,.96) + 5.6 * rubberTrack;`
-      )
+      'uniform sampler2D rubber; varying vec4 roadData;\n' +
+      shader.fragmentShader
+        // Feather the sun's moving shadow-map edge instead of a hard cut across the road.
+        .replace(
+          '#include <shadowmap_pars_fragment>',
+          T.ShaderChunk.shadowmap_pars_fragment.replace(
+            'shadowCoord.xyz /= shadowCoord.w;',
+            `shadowCoord.xyz /= shadowCoord.w;
+        vec2 edgeSS=abs(shadowCoord.xy-.5);
+        shadowIntensity*=1.-smoothstep(.35,.49,max(edgeSS.x,edgeSS.y));`
+          )
+        )
+        .replace('#include <map_fragment>', roadSurface)
+        .replace(
+          '#include <roughnessmap_fragment>',
+          '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-.25*roadHeat,.56,1.);'
+        )
   }
   materials.set('asphalt', asphalt)
 }

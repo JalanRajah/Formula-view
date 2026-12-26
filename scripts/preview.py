@@ -75,9 +75,12 @@ with sync_playwright() as play:
 
     if args.stills:
         shot(ROOT / "media" / "Cover.jpg")
-    p.locator("#enter").click()
-    p.keyboard.press("Space")
-    p.keyboard.press("m")
+    # An audio-only remix renders the bank offline. Do not start the live
+    # player and a second full-rate sound field in the capture browser.
+    if args.video or args.stills:
+        p.locator("#enter").click(timeout=90000)
+        p.keyboard.press("Space")
+        p.keyboard.press("m")
     if args.stills:
         for name, camera, n, t in stills[1:]:
             focus(camera, n)

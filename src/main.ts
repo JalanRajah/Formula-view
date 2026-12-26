@@ -9,30 +9,30 @@ import './broadcast.css'
 import './analysis.css'
 import { RacePanel, tabs } from './analysis'
 import { outline } from './outline'
-import { lapSeconds } from './timing'
+import { createTower, towerHTML } from './tower'
+import { updateCard, cardHTML } from './focus'
+import { transportHTML, initTransport } from './transport'
 import {
   asset,
   json,
   Trace,
   Road,
   Race,
-  Driver,
   State,
   timing,
   lap,
   speeds,
   keyEvents,
   area,
-  timecode,
-  laptime,
-  compound,
   clamp,
   last,
 } from './data'
 import { World, cameraNames, cameraList, CameraMode } from './scene'
 import { icon, logo, flag, Glyph } from './icons'
 import { Route } from './map'
+import { Overview, type LabelMode } from './overview'
 import { Sound } from './sound'
+import { mountTransportControls } from './transport-controls'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const params = new URLSearchParams(location.search)
@@ -60,21 +60,19 @@ const progress = (v: number, t: string) => {
 }
 const pauseIcon = icon('Pause', 17),
   playIcon = icon('Play', 17)
-function gradient(hex: string) {
-  return 'linear-gradient(110deg,' + hex + '45,transparent 65%)'
-}
 const keyRows = [
   ['Space', '播放 / 暂停'],
   ['←  →', '前后 5 秒'],
   ['Shift + ←  →', '前后 1 圈'],
   ['↑  ↓', '跟拍前后车'],
   ['1 – 9 / 0', '选择机位'],
+  ['U / L', '无人机 / 连续长镜头'],
   ['C', '切换机位'],
   ['- / +', '调整倍速'],
   [', / .', '前后事件'],
   ['J / D', '关键时刻 / 数据'],
-  ['G', '放大赛道图'],
-  ['N / O', '车手标签 / 画中画'],
+  ['G', '显示或关闭赛道图'],
+  ['N / O', '切换标签范围 / 车载小窗'],
   ['H', '隐藏界面'],
   ['M / F', '声音 / 全屏'],
   ['Esc', '返回'],
@@ -86,13 +84,97 @@ const descriptions = [
   '贴近路面',
   '观察后车',
   '车后跟拍',
-  '沿赛道自动切换',
-  '高空跟拍',
+  '长焦 · 跟拍 · 空中导播',
+  '高空长焦 · 连续跟拍',
   '拖动旋转 · 滚轮缩放',
   '全场分布',
+  '低空跟飞 · 不切镜',
+  '前方跟拍 · 不切镜',
 ]
-const num = (val: number | string | null | undefined) =>
-  typeof val === 'number' ? '+' + val.toFixed(3) : val || '—'
+function audioSettings(sound: Sound) {
+  const key = 'baku26.audio.v1'
+  const levels = [
+    ['volume', 'vol', '主音量', 100],
+    ['motor', 'motor', '引擎', 150],
+    ['wind', 'wind', '风噪', 150],
+    ['rivals', 'rivals', '其他车辆', 150],
+  ] as const
+  const defaults = {
+    volume: sound.volume,
+    motor: sound.motor,
+    wind: sound.wind,
+    rivals: sound.rivals,
+    crowd: sound.crowd,
+  }
+  // The preference survives pauses and seeks. AudioContext creation waits for a playback gesture.
+  sound.enabled = true
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Record<string, unknown> | null
+    for (const [name, , , max] of levels) {
+      const value = saved?.[name]
+      if (typeof value === 'number' && Number.isFinite(value)) sound[name] = clamp(value, 0, max / 100)
+    }
+    if (typeof saved?.crowd === 'boolean') sound.crowd = saved.crowd
+    sound.enabled = saved?.muted !== true
+  } catch {
+    // Private browsing or a malformed previous value should not block playback.
+  }
+  function save() {
+    const { volume, motor, wind, rivals, crowd, enabled } = sound
+    try {
+      localStorage.setItem(key, JSON.stringify({ volume, motor, wind, rivals, crowd, muted: !enabled }))
+    } catch {
+      // Changes still apply in this tab when storage is unavailable.
+    }
+  }
+  const html =
+    '<div class="mix-head"><h4>声音</h4><button id="resetMix">恢复默认</button></div>' +
+    levels
+      .map(
+        ([, id, label, max]) =>
+          `<div class="mix-row"><label for="${id}">${label}</label>` +
+          `<input id="${id}" type="range" min="0" max="${max}"><output for="${id}" id="${id}Value"></output></div>`
+      )
+      .join('') +
+    '<button id="crowd">赛道环境声' +
+    icon('Check', 16) +
+    '</button>'
+  function bind() {
+    const crowd = $('crowd')
+    function sync() {
+      for (const [name, id] of levels) {
+        const slider = $<HTMLInputElement>(id)
+        slider.value = String(Math.round(sound[name] * 100))
+        slider.setAttribute('aria-valuetext', slider.value + '%')
+        $(id + 'Value').textContent = slider.value + '%'
+      }
+      crowd.classList.toggle('chosen', sound.crowd)
+      crowd.setAttribute('aria-pressed', String(sound.crowd))
+    }
+    function apply() {
+      if (sound.ctx) sound.updateMix()
+      sync()
+      save()
+    }
+    for (const [name, id] of levels) {
+      const slider = $<HTMLInputElement>(id)
+      slider.oninput = () => {
+        sound[name] = slider.valueAsNumber / 100
+        apply()
+      }
+    }
+    crowd.onclick = () => {
+      sound.crowd = !sound.crowd
+      apply()
+    }
+    $('resetMix').onclick = () => {
+      Object.assign(sound, defaults)
+      apply()
+    }
+    sync()
+  }
+  return { html, bind, save }
+}
 async function start() {
   await Promise.all([
     document.fonts.load('italic 900 80px Barlow'),
@@ -107,36 +189,15 @@ async function start() {
   ])
   const road = new Road(line)
   const world = new World(road, race, stage)
-  const traces = race.drivers.map((d) => new Trace(d, buffer, race.hz))
-  const sound = new Sound()
+  const traces = race.drivers.map((d) => new Trace(d, buffer, race.hz, race.sc))
+  const sound = new Sound(race, road, buffer)
+  sound.prepare()
+  const mix = audioSettings(sound)
   const events = keyEvents(race)
   const leader = race.drivers[0]
   progress(32, '载入巴库城市赛道')
-  await world.init(progress)
+  await world.init(progress, traces)
   const total = race.duration
-  const pos = (t: number) => clamp((100 * t) / total, 0, 100) + '%'
-  const markers = events
-    .map(
-      ([t, label], i) =>
-        '<button class="tick" data-event="' +
-        i +
-        '" title="' +
-        label +
-        '" aria-label="' +
-        label +
-        '" style="left:' +
-        pos(t) +
-        '"></button>'
-    )
-    .join('')
-  const intervals = race.sc
-    .map(([a, b]) => '<span class="sc" style="left:' + pos(a) + ';width:' + pos(b - a) + '"></span>')
-    .join('')
-  const scale = leader.cross
-    .map(
-      (t, i) => '<em style="left:' + pos(t) + '">' + ((i + 1) % 5 === 0 || i === 0 ? i + 1 : '') + '</em>'
-    )
-    .join('')
   app.innerHTML = `
  <section id="welcome">
  <header>${logo}<b>FORMULA VIEW</b><span>RACE REPLAY</span></header>
@@ -145,42 +206,21 @@ async function start() {
  <h2>阿塞拜疆大奖赛</h2>
  <div class="facts"><div>巴库城市赛道</div><div><b>51</b>圈</div><div><b>22</b>车手</div><div><b>6.003</b>km</div></div>
  <div class="actions"><button id="enter">${icon('Play', 17)} 观看正赛</button><button id="last">最后一圈 ${icon('ChevronsRight', 17)}</button><button id="explore">${icon('ChartNoAxesColumn', 17)} 比赛数据</button></div></div>
- <footer><span>BAKU CITY CIRCUIT</span><span>非官方回放　/　计时与遥测　FIA · OpenF1</span></footer></section>
+ <footer><span>BAKU CITY CIRCUIT</span><a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a><span>非官方回放　/　计时与遥测　FIA · OpenF1</span></footer></section>
  <section id="hud" hidden>
- <div id="shade"></div><div id="names"></div>
- <div id="tower">
- <button id="home" title="回到封面">${flag}<strong>BAKU <i>2026</i></strong>${icon('RotateCcw', 13)}</button>
- <button id="laphead"><span id="lap"></span><span id="condition">正赛</span>${icon('ChevronUp', 14)}</button>
- <div id="ranking"></div>
- <div id="foot"><button id="delta" title="切换间隔">${icon('ArrowUpDown', 12)} <span>距头车</span></button><button id="compact">前 10</button></div></div>
- <div id="corner">
- <div class="tools">${button('pipToggle', '车载画中画 O', 'PictureInPicture2')}${button('tagToggle', '车手标签 N', 'Tags')}${button('info', '快捷键与来源 ?', 'CircleHelp')}${button('settings', '音量与画质', 'Settings2')}${button('full', '全屏 F', 'Maximize')}</div>
- <button id="track" aria-label="赛道图 G"><canvas id="route" width="540" height="384"></canvas><b id="area"></b></button>
- </div>
- <div id="pip" hidden></div>
- <div id="notice" hidden></div>
- <div id="card">
- <div id="position"></div>
- <div id="pilot"><div id="identity"></div><span id="number"></span></div>
- <div id="revs"><div id="lights"></div><div><section><b id="speed"></b> <small>KM/H</small></section><section><b id="gear"></b> <small>GEAR</small></section></div></div>
- <div class="pedals"><label>油门 <span><i id="gas"></i></span></label><label>刹车 <span><i id="brake"></i></span></label><b id="rpm"></b></div>
- <div id="splits"><div>上一圈 <b id="previousLap"></b></div><div>个人最快 <b id="bestLap"></b></div></div>
- <div class="rubber"><strong id="tyre"></strong><small id="age"></small></div>
- </div>
- <section id="transport">
- <div id="scrub"><div id="rail"><div id="elapsed"></div>${intervals}${scale}<div id="dot"></div></div>
- <input type="range" min="0" max="${total}" step=".001" aria-label="比赛时间轴" id="seek">${markers}<div id="tip" hidden></div></div>
- <div class="controls">
- ${button('back', '上一关键时刻 ,', 'SkipBack')}<button id="play" title="播放或暂停 Space" aria-label="播放或暂停"></button>${button('next', '下一关键时刻 .', 'SkipForward')}
- <div id="clock"><b id="time"></b><span> / ${timecode(total)}</span></div>
- <button id="rate" title="播放速度"></button>
- <div class="spacer"></div>
- ${button('mute', '切换声音 M', 'VolumeX')}${button('camera', '切换机位 C', 'Video', '<span id="cameraName"></span>' + icon('ChevronUp', 12))}
- ${button('events', '关键时刻 J', 'Flag', '<span>关键时刻</span>')}${button('stats', '比赛数据 D', 'ChartNoAxesColumn', '<span>比赛数据</span>')}${button('hide', '隐藏界面 H', 'EyeOff')}
- </div></section>
+ <div id="mapCredit" hidden><a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a></div><div id="shade"></div><div id="names"></div>
+ ${towerHTML}
+ <div id="corner" hidden><button id="track" aria-label="关闭赛道图 G" class="large"><canvas id="route" width="540" height="384"></canvas><b id="area"></b></button></div>
+ <div id="notice" role="status" hidden></div>
+ ${cardHTML}
+ ${transportHTML(race)}
  <div id="menu" hidden></div>
  <section id="drawer" hidden></section>
  </section><button id="restore" hidden title="显示界面 H">${icon('Eye')}</button>`
+  // Install the two V6 toolbars before binding replay events. Keep the clock and
+  // the native range element, which already contain the race-specific marks.
+  const disposeControls = mountTransportControls($('transport'))
+  if (import.meta.hot) import.meta.hot.dispose(disposeControls)
   let id = Math.max(
     0,
     race.drivers.findIndex((d) => d.n === Number(params.get('driver')))
@@ -190,11 +230,9 @@ async function start() {
   let opening = !params.has('panel') && !params.has('t') && !params.has('camera') && !params.has('driver')
   let playing = false,
     dirty = true,
-    mini = false,
-    labels = true,
-    limit = 22,
-    short = false,
-    byInterval = false,
+    mini = params.get('pip') !== '0',
+    labels: LabelMode = 'follow',
+    mapLabels: LabelMode = 'all',
     hidden = false
   let rows: State[] = [],
     sorted: State[] = [],
@@ -208,35 +246,36 @@ async function start() {
   let jump = true
   let lastT = 0,
     fpsStart = performance.now(),
-    count = 0,
-    focusTag = -1
+    count = 0
   let noticeUntil = 0,
     tempText = ''
   const route = new Route(road, $<HTMLCanvasElement>('route'))
-  const seek = $<HTMLInputElement>('seek')
+  let resume = false
+  const updateTransport = initTransport(race, seekTo, event, (dragging: boolean) => {
+    if (dragging) {
+      resume = playing
+      run(false)
+    } else {
+      if (resume && t < total) run(true)
+      resume = false
+    }
+  })
   const initial = params.get('camera') as CameraMode
-  if (cameraList.includes(initial)) world.mode = initial
+  const onBoard = (mode: CameraMode) => ['cockpit', 'visor', 'tcam', 'nose', 'rear'].includes(mode)
+  world.mode = cameraList.includes(initial) ? initial : 'tv'
+  world.alternate = onBoard(world.mode) ? 'tv' : 'tcam'
+  $('hud').classList.toggle('visor', world.mode === 'visor')
   if (params.get('quality') === 'low' || params.get('quality') === 'high')
     world.setQuality(params.get('quality')!)
   const find = (n: number) => race.drivers.findIndex((d) => d.n === n)
-  const towers = race.drivers.map((d, i) => {
-    const el = document.createElement('button')
-    el.className = 'row'
-    el.dataset.n = '' + d.n
-    el.title = d.name + ' · ' + d.team
-    el.innerHTML =
-      '<span class="pos"></span><i style="background:' +
-      d.color +
-      '"></i><b>' +
-      d.code +
-      '</b><span class="gap"></span><strong></strong>'
-    el.onclick = () => select(i)
-    $('ranking').append(el)
-    return el
+  const tower = createTower(race, select, () => {
+    dirty = true
   })
+  const overview = new Overview(road, race, select)
   const tags = race.drivers.map((d, i) => {
     const el = document.createElement('button')
     el.className = 'tag'
+    el.translate = false
     el.textContent = d.code
     el.style.setProperty('--team', d.color)
     el.onclick = () => select(i)
@@ -253,6 +292,7 @@ async function start() {
     noticeUntil = performance.now() + 2650
     dirty = true
   }
+  sound.onError = () => showToast('引擎声加载失败，请刷新后重试')
   function select(i: number) {
     if (i < 0 || i >= 22) return
     id = i
@@ -284,8 +324,10 @@ async function start() {
     dirty = true
     lastT = performance.now()
     if (!on) sound.silence()
+    else if (sound.enabled) sound.start()
   }
-  function changeCamera(mode: CameraMode) {
+  function changeCamera(mode: CameraMode, swap = false) {
+    world.alternate = swap ? world.mode : onBoard(mode) ? 'tv' : 'tcam'
     world.mode = mode
     world.zoom = 1
     world.look = 0
@@ -305,13 +347,12 @@ async function start() {
     changeCamera(finalLap ? 'tcam' : 'tv')
     seekTo(finalLap ? leader.cross[49] : 0)
     run(true)
-    if (!sound.ctx) sound.toggle()
   }
-  function event(i: number) {
+  function event(i: number, leadIn = 0) {
     if (!events[i]) return
     const [at, name, desc, driver] = events[i]
     id = find(driver)
-    seekTo(at)
+    seekTo(Math.max(0, at - leadIn))
     closeMenu()
     closeDrawer()
     if (at === total) openDrawer('result')
@@ -332,6 +373,7 @@ async function start() {
     dirty = true
   }
   function closeMenu() {
+    if (menu) $(menu).setAttribute('aria-expanded', 'false')
     $('menu').hidden = true
     menu = ''
   }
@@ -340,6 +382,8 @@ async function start() {
     $('drawer').hidden = true
     drawer = ''
     $('hud').classList.remove('inspect')
+    $('stats').setAttribute('aria-expanded', 'false')
+    dirty = true
   }
   function openMenu(key: string) {
     if (menu === key) {
@@ -347,7 +391,9 @@ async function start() {
       return
     }
     closeDrawer()
+    if (menu) closeMenu()
     menu = key
+    $(key).setAttribute('aria-expanded', 'true')
     const el = $('menu')
     const pick = (key: string, label: string, selected: boolean, subtitle = '') =>
       '<button data-option="' +
@@ -366,42 +412,74 @@ async function start() {
         '<h4>摄像机</h4><div class="options">' +
         cameraList
           .map((m, j) =>
-            pick(m, ((j + 1) % 10) + '　' + cameraNames[m], m === world.mode, descriptions[j])
+            pick(
+              m,
+              (m === 'drone' ? 'U' : m === 'long' ? 'L' : (j + 1) % 10) + '　' + cameraNames[m],
+              m === world.mode,
+              descriptions[j]
+            )
           )
           .join('') +
         '</div>'
     if (key === 'rate')
-      el.innerHTML = '<h4>播放速度</h4>' + speeds.map((r) => pick(String(r), r + '×', r === rate)).join('')
-    if (key === 'settings')
       el.innerHTML =
-        '<h4>图像质量</h4>' +
+        '<h4>播放速度</h4>' +
+        speeds.map((r) => pick(String(r), r + '×', r === rate, r === 8 ? '8× 及以上静音' : '')).join('')
+    if (key === 'settings') {
+      const control = (op: string, glyph: Glyph, text: string, value = '') =>
+        '<button data-control="' +
+        op +
+        '">' +
+        icon(glyph, 16) +
+        '<span>' +
+        text +
+        '</span><b>' +
+        value +
+        '</b></button>'
+      el.innerHTML =
+        '<div class="switchboard">' +
+        (innerWidth >= 760 && innerHeight >= 560
+          ? control('pipToggle', 'PictureInPicture2', '车载小窗', mini ? '开' : '关')
+          : '') +
+        control('tagToggle', 'Tags', '车手标签', labelText()) +
+        control('track', 'Map', '赛道图', large ? '开' : '关') +
+        control(
+          'full',
+          document.fullscreenElement ? 'Minimize' : 'Maximize',
+          document.fullscreenElement ? '退出全屏' : '全屏'
+        ) +
+        control('events', 'Flag', '关键时刻') +
+        control('info', 'CircleHelp', '操作与来源') +
+        control('hide', 'EyeOff', '隐藏界面') +
+        '</div>' +
+        '<h4>图像质量</h4><div class="qualities">' +
         ['auto', 'low', 'high']
           .map((v, i) => pick(v, ['自动', '节能', '高清'][i], v === world.quality))
           .join('') +
-        '<h4>音量</h4><input aria-label="音量" type="range" id="vol" max="100" value="' +
-        Math.round(sound.volume * 100) +
-        '">' +
-        pick('crowd', '赛道环境声', sound.crowd)
+        '</div>' +
+        mix.html
+      el.querySelectorAll<HTMLElement>('[data-control]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            const op = b.dataset.control!
+            closeMenu()
+            actions[op]()
+          })
+      )
+    }
     el.hidden = false
+    el.scrollTop = 0
     const rect = $(key).getBoundingClientRect()
     el.style.right =
       Math.max(13, Math.min(innerWidth - rect.right, innerWidth - el.offsetWidth - 12)) + 'px'
-    if (key === 'settings')
-      $<HTMLInputElement>('vol').oninput = (e) => {
-        sound.volume = Number((e.target as HTMLInputElement).value) / 100
-        if (!sound.ctx) sound.toggle()
-        dirty = true
-      }
+    if (key === 'settings') mix.bind()
     el.querySelectorAll<HTMLElement>('[data-option]').forEach(
       (b) =>
         (b.onclick = () => {
           const key = b.dataset.option!
           if (menu === 'camera') changeCamera(key as CameraMode)
           if (menu === 'rate') rate = Number(key)
-          if (menu === 'settings') {
-            if (key === 'crowd') sound.crowd = !sound.crowd
-            else world.setQuality(key)
-          }
+          if (menu === 'settings') world.setQuality(key)
           dirty = true
           closeMenu()
         })
@@ -424,6 +502,8 @@ async function start() {
     const el = $('drawer')
     el.hidden = false
     $('hud').classList.add('inspect')
+    $('stats').setAttribute('aria-expanded', String(key !== 'info'))
+    dirty = true
     if (key !== 'info') {
       panel.show(key, t, race.drivers[id].n, rows)
       return
@@ -433,9 +513,9 @@ async function start() {
     body =
       '<h4>键盘快捷键</h4>' +
       keyRows.map(([a, b]) => '<div class="line"><b>' + a + '</b><span>' + b + '</span></div>').join('') +
-      '<h4>关于回放</h4><p>非官方、非商业的三维重建。定位来自 OpenF1，横向走线、事故位置、建筑和车身细节为近似值。声音根据转速实时合成。车手成绩以赛后分类为准。</p><p>计时与遥测改编自 <a href="https://openf1.org/" target="_blank" rel="noopener">OpenF1</a>，按 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 共享。经 FIA 逐圈表与 F1 官方成绩核对。巴库环境独立重建。' +
+      '<h4>关于回放</h4><p>非官方、非商业的三维重建。定位来自 OpenF1，横向走线、事故位置、建筑和车身细节为近似值。引擎声由车手遥测驱动，音效为重建，并非巴库原声直播。车手成绩以赛后分类为准。</p><p>队徽按 2026 车队名录绘制和调整，商标归各权利人。计时与遥测改编自 <a href="https://openf1.org/" target="_blank" rel="noopener">OpenF1</a>，按 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 共享。经 FIA 逐圈表与 F1 官方成绩核对。巴库街区、道路及海岸线数据 <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a>（ODbL 1.0）。楼高、材质、树木及场边设备位置为近似重建。' +
       (document.documentElement.dataset.carReady
-        ? '赛车、车手装备与部分渲染代码来自 osadavc 的 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>，经项目方确认获准使用。涂装基于拉斯维加斯版本，哈斯 31 号车贴和头盔为近似重绘'
+        ? '赛车、车手装备、部分队徽、场边设备生成脚本和渲染代码来自 osadavc 的 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>，经项目方确认获准使用。涂装基于拉斯维加斯版本，哈斯 31 号车贴和头盔为近似重绘'
         : '本次载入独立制作的通用底盘，交互参考 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>') +
       '。</p>'
 
@@ -449,76 +529,45 @@ async function start() {
   }
   function updateMap() {
     large = !large
-    $('track').classList.toggle('large', large)
+    $('corner').hidden = !large
     dirty = true
   }
   function toggleHud() {
     hidden = !hidden
     $('hud').hidden = hidden
     $('restore').hidden = !hidden
-    world.mini = mini && !hidden
+    closeMenu()
     dirty = true
   }
   function full() {
     if (document.fullscreenElement) void document.exitFullscreen()
     else document.documentElement.requestFullscreen?.().catch(() => showToast('当前窗口不支持全屏'))
   }
-  // Ranking and telemetry text change much less often than projected labels.
-  // Avoid rebuilding DOM subtrees or icon SVGs on every animation frame.
-  const put = (el: Element, s: string) => {
-    if (el.textContent !== s) el.textContent = s
-  }
+  const labelText = () =>
+    ({ follow: '跟拍', all: '全部', none: '关' })[world.mode === 'map' ? mapLabels : labels]
   let currentPlay: boolean | undefined, currentSound: boolean | undefined
   const pitDiversion = race.flags.find(([, m]) => m === 'ALL CARS THROUGH THE PIT LANE')![0]
   const straightOpen = race.flags.find(([, m]) => m === 'ALL CARS USE START/FINISH STRAIGHT')![0]
-  function ui() {
+  function ui(reset: boolean) {
     if (drawer && drawer !== 'info') panel.update(t, rows)
-    const driver = active.driver,
-      place = sorted.indexOf(active) + 1
+    const driver = active.driver
     const sc = race.sc.some(([a, b]) => t >= a && t < b)
-    const final = t >= total
-    const allLap = lap(leader, t)
-    $('condition').textContent = final ? '赛后' : sc ? '安全车' : t >= leader.end ? '方格旗' : '正赛'
-    $('condition').className = sc ? 'yellow' : ''
-    $('delta').lastElementChild!.textContent = final ? '赛后差距' : byInterval ? '距前车' : '距头车'
-    $<HTMLButtonElement>('delta').disabled = final
-    $('lap').innerHTML = 'LAP <b>' + allLap + '</b><small> / 51</small>'
-    $('ranking').style.setProperty('--rows', String(limit))
-    $('ranking').classList.toggle('jump', jump || rate >= 8)
-    jump = false
-    for (const [i, r] of sorted.entries()) {
-      const d = r.driver,
-        el = towers[d.grid - 1]
-      el.style.transform = 'translateY(' + i * 100 + '%)'
-      el.hidden = short || i >= limit
-      el.className = 'row' + (d.n === driver.n ? ' selected' : '') + (r.out ? ' out' : '')
-      put(el.children[0], final && d.rank === null ? '–' : String(i + 1))
-      put(
-        el.children[3],
-        r.out
-          ? 'OUT'
-          : final
-            ? i
-              ? num(d.gap)
-              : 'P1'
-            : r.finished
-              ? i
-                ? num((Math.round(d.end * 1000) - Math.round(leader.end * 1000)) / 1000)
-                : 'P1'
-              : r.pit
-                ? 'PIT'
-                : i
-                  ? num(byInterval ? r.interval : r.gap)
-                  : 'LEADER'
-      )
-      const tyre = el.children[4] as HTMLElement
-      put(tyre, r.compound[0])
-      tyre.style.color = compound(r.compound)
-    }
-    const names = t !== total && (labels || world.mode === 'map')
+    const panorama = world.mode === 'map'
+    const names = !panorama && t !== total && labels !== 'none'
     const taken: number[][] = []
     for (const [i, r] of rows.entries()) {
       const tag = tags[i]
+      if (
+        !names ||
+        !r.visible ||
+        (labels === 'follow' && i !== id) ||
+        (i === id && !['tv', 'heli', 'drone', 'long', 'orbit', 'chase'].includes(world.mode))
+      ) {
+        tag.hidden = true
+        continue
+      }
+      const tagText = i === id ? driver.name.split(' ').slice(1).join(' ').toUpperCase() : r.driver.code
+      if (tag.textContent !== tagText) tag.textContent = tagText
       const p = r.pos.clone()
       p.y += 1.44
       const view = p.clone().applyMatrix4(world.camera.matrixWorldInverse)
@@ -526,67 +575,38 @@ async function start() {
       const x = (p.x + 1) * innerWidth * 0.5,
         y = (1 - p.y) * innerHeight * 0.5
       const hide =
-        !names ||
-        !r.visible ||
-        (x > innerWidth - 235 && y < 234) ||
-        (x < innerWidth * 0.145 + 18 && y < innerHeight - 110) ||
         view.z > -0.35 ||
         p.z > 1 ||
-        x < 30 ||
-        x > innerWidth - 30 ||
-        y < 28 ||
-        y > innerHeight - 85 ||
-        (world.mode !== 'map' && (view.z < -145 || (i === id && !['tv', 'heli'].includes(world.mode))))
-      tag.hidden = hide || taken.some(([a, b]) => Math.abs(a - x) < 52 && Math.abs(b - y) < 23)
+        x < 46 ||
+        x > innerWidth - 46 ||
+        y < 34 ||
+        y > innerHeight - 110 ||
+        (view.z < -165 && i !== id) ||
+        (innerWidth >= 760 && x < 245 && y < innerHeight - 110)
+      tag.hidden =
+        hide || (i !== id && taken.some(([a, b]) => Math.abs(a - x) < 66 && Math.abs(b - y) < 24))
       if (tag.hidden) continue
       taken.push([x, y])
-      tag.style.transform = 'translate(' + Math.round(x - 23) + 'px,' + Math.round(y - 28) + 'px)'
+      tag.style.transform =
+        'translate(' + Math.round(x) + 'px,' + Math.round(y - 13) + 'px) translate(-50%,-100%)'
     }
-    if (focusTag !== driver.n) {
-      focusTag = driver.n
-      const parts = driver.name.split(' ')
-      $('identity').innerHTML =
-        '<small>' +
-        parts.shift() +
-        '</small><strong>' +
-        parts.join(' ').toUpperCase() +
-        '</strong><em>' +
-        driver.team.toUpperCase() +
-        '</em>'
-      $('pilot').style.backgroundImage = gradient(driver.color)
-      $('number').textContent = String(driver.n)
-      $('card').style.setProperty('--accent', driver.color)
+    updateCard(sorted, active, t, world.mode, t === total)
+    if (large) {
+      const weather = last(race.weather, t)
+      $('area').innerHTML = area(active.s) + '<br>气温 ' + weather?.[1] + '°C　赛道 ' + weather?.[2] + '°C'
+      route.draw(rows, active, true)
     }
-    $('position').textContent = final && driver.rank === null ? 'NC' : 'P' + place
-    $('speed').textContent = active.out ? '—' : String(Math.round(active.speed))
-    $('gear').textContent = String(active.gear || 'N')
-    $('rpm').textContent = Math.round(active.rpm).toLocaleString('en-US') + ' RPM'
-    $('lights').style.setProperty('--power', clamp(active.rpm / 127, 0, 100) + '%')
-    $('gas').style.width = active.gas + '%'
-    $('brake').style.width = active.brake + '%'
-    $('tyre').style.color = compound(active.compound)
-    $('tyre').textContent = active.compound[0]
-    $('age').textContent = active.age + ' 圈'
-    const done = active.finished ? driver.cross.length : Math.max(0, active.lap - 1)
-    const prev = lapSeconds(driver, done)
-    put($('previousLap'), prev == null ? '—' : laptime(prev) + (driver.deleted.includes(done) ? '*' : ''))
-    let personal = Infinity
-    for (let k = 1; k <= done; k++)
-      if (!driver.deleted.includes(k)) personal = Math.min(personal, lapSeconds(driver, k)!)
-    put($('bestLap'), isFinite(personal) ? laptime(personal) : '—')
-    const weather = last(race.weather, t)
-    $('area').innerHTML =
-      area(active.s) + (large ? '<br>气温 ' + weather?.[1] + '°C　赛道 ' + weather?.[2] + '°C' : '')
-    route.draw(rows, active, large)
     const message =
       t === total
         ? '最终成绩 · 背景定格于冠军冲线'
         : performance.now() < noticeUntil
           ? tempText
           : sc
-            ? 'SAFETY CAR　·　' + (t >= pitDiversion && t < straightOpen ? '全场通过维修区' : '安全车出动')
+            ? t >= pitDiversion && t < straightOpen
+              ? '安全车　·　所有赛车通过维修区'
+              : '安全车出动'
             : t >= leader.end
-              ? '方格旗　·　RUS  1:38:02.143　 VER  +0.196'
+              ? '方格旗　·　RUS  1:38:02.143' + (t >= race.drivers[find(3)].end ? '　 VER  +0.196' : '')
               : active.pit
                 ? 'PIT LANE　·　' + driver.code + ' 进入维修区'
                 : active.out
@@ -597,22 +617,28 @@ async function start() {
     $('notice').hidden = !message
     $('notice').textContent = message
     $('notice').className = sc ? 'scNote' : ''
-    seek.value = String(t)
-    $('elapsed').style.width = pos(t)
-    $('dot').style.left = pos(t)
-    $('time').textContent = timecode(t)
+    const insetMap = world.mini && world.alternate === 'map'
+    $('mapCredit').hidden = !panorama || t === total
+    overview.draw(
+      t === total ? null : panorama ? world.camera : insetMap ? world.miniCam : null,
+      sorted,
+      active,
+      mapLabels,
+      insetMap,
+      reset
+    )
+    updateTransport(t, active, world.mode, world.camera.userData.lens)
     if (currentPlay !== playing) {
       currentPlay = playing
       $('play').innerHTML = playing ? pauseIcon : playIcon
+      $('play').setAttribute('aria-label', playing ? '暂停' : '播放')
     }
     $('rate').textContent = rate + '×'
-    $('cameraName').textContent = cameraNames[world.mode]
     if (currentSound !== sound.enabled) {
       currentSound = sound.enabled
       $('mute').innerHTML = icon(sound.enabled ? 'Volume2' : 'VolumeX')
+      $('mute').setAttribute('aria-pressed', String(!sound.enabled))
     }
-    $('pipToggle').classList.toggle('on', mini)
-    $('tagToggle').classList.toggle('on', labels)
   }
   function render() {
     compute()
@@ -628,14 +654,27 @@ async function start() {
         active = rows[id]
       }
     }
+    const show = !opening && !hidden
+    if (show) tower.update(sorted, active, t, rate, jump, mini && t !== total)
+    world.mini =
+      show &&
+      mini &&
+      t !== total &&
+      !$('pip').hidden &&
+      !$('pip').closest('[hidden]') &&
+      innerWidth >= 760 &&
+      innerHeight >= 560
+    world.refreshPip = jump || !playing
+    const reset = jump
+    jump = false
     if (t === total) {
       // Classification stays at the end of the session. The background is the
       // verified checkered-flag photo finish rather than an empty finish line.
       const finish = traces.map((tr) => tr.sample(leader.end, road))
       world.draw(finish, 0, leader.end, false)
     } else world.draw(rows, id, t, opening)
-    if (!opening && !hidden) ui()
-    if (playing) sound.play(rows, active, world.camera, t)
+    if (!opening && !hidden) ui(reset)
+    if (playing) sound.play(rows, active, world.camera, t, undefined, world.mode, rate)
     else sound.silence()
     dirty = false
   }
@@ -655,6 +694,7 @@ async function start() {
     next: () => step(1),
     mute: () => {
       sound.toggle()
+      mix.save()
       dirty = true
     },
     hide: toggleHud,
@@ -668,34 +708,41 @@ async function start() {
     events: () => (drawer === 'events' ? closeDrawer() : openDrawer('events')),
     stats: () => (drawer && drawer !== 'info' ? closeDrawer() : openDrawer('positions')),
     delta: () => {
-      byInterval = !byInterval
-      $('delta').lastElementChild!.textContent = byInterval ? '距前车' : '距头车'
+      tower.toggleColumn()
       dirty = true
     },
     compact: () => {
-      limit = limit === 22 ? 10 : 22
-      $('compact').textContent = limit === 22 ? '前 10' : '全部 22'
+      tower.toggleLimit()
       dirty = true
     },
     laphead: () => {
-      short = !short
-      $('tower').classList.toggle('short', short)
+      tower.toggleShort()
       dirty = true
     },
     tagToggle: () => {
-      labels = !labels
-      dirty = true
+      if (world.mode === 'map')
+        mapLabels = mapLabels === 'all' ? 'follow' : mapLabels === 'follow' ? 'none' : 'all'
+      else labels = labels === 'follow' ? 'all' : labels === 'all' ? 'none' : 'follow'
+      showToast('车手标签 · ' + labelText())
     },
     pipToggle: () => {
+      if (innerWidth < 760 || innerHeight < 560) {
+        showToast('请在较大的窗口中开启车载小窗')
+        return
+      }
       mini = !mini
-      world.mini = mini
-      $('pip').hidden = !mini
+      dirty = true
+    },
+    pip: () => changeCamera(world.alternate, true),
+    closePip: () => {
+      mini = false
       dirty = true
     },
     home: () => {
       run(false)
       closeMenu()
       closeDrawer()
+      if (large) updateMap()
       opening = true
       t = 0
       id = 0
@@ -704,7 +751,14 @@ async function start() {
       dirty = true
     },
   }
-  Object.entries(actions).forEach(([id, action]) => ($(id).onclick = action))
+  Object.entries(actions).forEach(([key, action]) => {
+    const el = $(key)
+    if (el)
+      el.onclick = (e) => {
+        if (key === 'closePip') e.stopPropagation()
+        action()
+      }
+  })
   document.addEventListener('click', (e) => {
     const target = e.target as Element
     const action = target.closest<HTMLElement>('[data-event]')
@@ -715,28 +769,6 @@ async function start() {
     if (menu && !target.closest('#menu,#settings,#camera,#rate')) closeMenu()
     if (target === stage && drawer) closeDrawer()
   })
-  let resume = false
-  seek.onpointerdown = () => {
-    resume = playing
-    run(false)
-  }
-  seek.onpointerup = () => {
-    if (resume && t < total) run(true)
-    resume = false
-  }
-  seek.oninput = () => seekTo(Number(seek.value))
-  seek.onchange = () => {
-    if (resume && t < total) run(true)
-    resume = false
-  }
-  seek.onpointermove = (e) => {
-    const r = seek.getBoundingClientRect(),
-      f = clamp((e.clientX - r.left) / r.width, 0, 1)
-    $('tip').hidden = false
-    $('tip').textContent = 'L' + lap(leader, f * total) + '　' + timecode(f * total, true)
-    $('tip').style.left = clamp(e.clientX - r.left, 65, r.width - 65) + 'px'
-  }
-  seek.onpointerleave = () => ($('tip').hidden = true)
   let drag = false
   stage.onpointerdown = (e) => {
     if (opening) return
@@ -765,7 +797,21 @@ async function start() {
     dirty = true
   }
   addEventListener('keydown', (e) => {
-    if (e.altKey || e.metaKey || e.ctrlKey || e.target instanceof HTMLSelectElement) return
+    if (
+      e.altKey ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.target instanceof HTMLSelectElement ||
+      (e.defaultPrevented && e.target !== document.getElementById('seek'))
+    )
+      return
+    if (
+      e.target instanceof HTMLInputElement &&
+      e.target.id !== 'seek' &&
+      e.target.type === 'range' &&
+      e.key.startsWith('Arrow')
+    )
+      return
     const k = e.key.toLowerCase()
     if (opening) {
       if (e.target instanceof HTMLButtonElement) return
@@ -782,6 +828,18 @@ async function start() {
       if (hidden) toggleHud()
       return
     }
+    if (
+      e.target instanceof HTMLElement &&
+      e.target.closest('#menu') &&
+      (k.startsWith('arrow') || k === ' ')
+    )
+      return
+    if (e.repeat && ['m', 'o', 'h', 'f'].includes(k)) return
+    if (k === 'u' || k === 'l') {
+      changeCamera(k === 'u' ? 'drone' : 'long')
+      e.preventDefault()
+      return
+    }
     if (/^[0-9]$/.test(k)) {
       changeCamera(cameraList[(Number(k) + 9) % 10])
       return
@@ -792,7 +850,8 @@ async function start() {
     } else if (k === 'arrowup' || k === 'arrowdown') {
       const chosen = sorted[sorted.indexOf(active) + (k === 'arrowup' ? -1 : 1)]
       if (chosen) select(chosen.driver.grid - 1)
-    } else if (k === 'c') changeCamera(cameraList[(cameraList.indexOf(world.mode) + 1) % 10])
+    } else if (k === 'c')
+      changeCamera(cameraList[(cameraList.indexOf(world.mode) + 1) % cameraList.length])
     else if (['+', '=', '-'].includes(k)) adjust(k === '-' ? -1 : 1)
     else {
       const action: Record<string, string> = {
@@ -822,7 +881,7 @@ async function start() {
     if (document.hidden) run(false)
   }
   document.onfullscreenchange = () => {
-    $('full').innerHTML = icon(document.fullscreenElement ? 'Minimize' : 'Maximize')
+    dirty = true
   }
   $('welcome').hidden = !opening
   $('hud').hidden = opening

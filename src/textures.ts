@@ -60,27 +60,33 @@ export function textures() {
   )
   texture(
     'wire',
-    canvas(512, 256, (c) => {
-      c.strokeStyle = '#3b4147'
-      c.lineWidth = 1.25
-      for (let i = -256; i < 780; i += 16)
-        for (const d of [1, -1]) {
-          c.beginPath()
-          c.moveTo(i, 0)
-          c.lineTo(i + d * 256, 256)
-          c.stroke()
+    // At a 2 x 2.55 m repeat this tile gives a woven 83 x 142 mm diamond.
+    canvas(768, 864, (c) => {
+      for (let i = -384; i < 1184; i += 32)
+        for (const dir of [-1, 1]) {
+          for (const [dx, w, col] of [
+            [0, 2.14, '#252b30'],
+            [0.93, 0.78, '#bcc2bf'],
+          ] as const) {
+            c.beginPath()
+            c.strokeStyle = col
+            c.lineWidth = w
+            c.moveTo(i + dx, 0)
+            c.lineTo(i + dx + dir * 512, 864)
+            c.stroke()
+          }
         }
-      for (const j of [0, 65, 133, 203, 252]) {
-        c.fillStyle = '#44484a'
-        c.fillRect(0, j, 512, 3)
-        c.fillStyle = '#c9ced0'
-        c.fillRect(0, j, 512, 1)
-      }
-      for (const i of [0, 256]) {
-        c.fillStyle = '#444c57'
-        c.fillRect(i, 0, 8, 256)
-        c.fillStyle = '#c9cdd2'
-        c.fillRect(i + 5, 0, 2, 256)
+      for (let y = 0; y < 864; y += 172.8) {
+        c.fillStyle = '#1e252a'
+        c.fillRect(0, y, 768, 5.75)
+        c.fillStyle = '#bcc0be'
+        c.fillRect(0, y, 768, 1.64)
+        for (let x = 8; x < 768; x += 64) {
+          c.fillStyle = '#41494f'
+          c.fillRect(x, y - 2, 5, 11)
+          c.fillStyle = '#adb6ba'
+          c.fillRect(x + 2, y - 2, 1.7, 11)
+        }
       }
     }),
     true
@@ -287,37 +293,6 @@ export function textures() {
           }
       })
     )
-  texture(
-    'fans',
-    canvas(1024, 128, (c) => {
-      for (let j = 0; j < 32; j++) {
-        const x = 16 + 32 * j,
-          y = 35 + rnd() * 20
-        const skin = ['#e9aa7d', '#b77956', '#d79666', '#ecbd9a'][j % 4]
-        c.fillStyle = '#232733'
-        c.fillRect(x - 11, y + 31, 9, 46)
-        c.fillRect(x + 3, y + 31, 9, 46)
-        c.fillStyle = skin
-        c.beginPath()
-        c.arc(x, y, 9, 0, tau)
-        c.fill()
-        c.fillStyle = ['#db2938', '#fff', '#161d2d', '#f8740c', '#05699f', '#dee6df', '#009284'][
-          Math.floor(rnd() * 7)
-        ]
-        c.fillRect(x - 12, y + 9, 24, 36)
-        c.fillRect(x - 9, y - 8, 18, 5)
-        c.strokeStyle = skin
-        c.lineWidth = 5
-        for (const s of [-1, 1]) {
-          c.beginPath()
-          c.moveTo(x + s * 11, y + 14)
-          c.lineTo(x + s * 16, y + (rnd() > 0.78 ? -26 : 34))
-          c.stroke()
-        }
-      }
-    }),
-    true
-  )
   texture(
     'foliage',
     canvas(512, 512, (c) => {

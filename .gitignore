@@ -1,18 +1,33 @@
 node_modules/
 dist/
 .cache/
+.venv/
+.ruff_cache/
+.env*
+.DS_Store
 *.blend1
 *.pyc
 __pycache__/
 captures/
 *.log
+/proof/
+/media/
+/output/
+/race/
+/cache/
+/.licensed/
 
-.venv/
-
-# Locally authorized fleet only. Keep licensed originals out of the public repository.
+# These optional imports are confined to the local edition.
 /public/models/cars/
+/public/models/licensed/
+/public/audio/licensed/
 /src/teamcars.ts
 /src/instruments.ts
 /src/wheelblur.ts
 /src/merge.ts
-/proof/
+/src/tables.ts
+/public/audio/motors.*
+/public/audio/engine.json
+/public/audio/drive.*
+/scripts/vegas_kit/
+/scripts/baku_drive.py

@@ -16,17 +16,25 @@ const files = [
   ...(existsSync('dist/models/cars')
     ? readdirSync('dist/models/cars').map((f) => 'models/cars/' + f)
     : []),
-  ...['white_sandstone_bricks', 'clean_asphalt'].flatMap((n) =>
-    ['', '_nor'].map((s) => 'surfaces/' + n + s + '.jpg')
-  ),
+  ...['white_sandstone_bricks', 'clean_asphalt']
+    .flatMap((n) => ['', '_nor'].map((s) => 'surfaces/' + n + s + '.jpg'))
+    .filter((name) => existsSync('dist/' + name)),
   'data/race.json',
   'data/track.json',
+  'data/streets.json',
+  'models/course.glb',
+  'surfaces/district.jpg',
+  'surfaces/spectators.webp',
+  'models/service.glb',
   'data/telemetry.bin',
   'models/formula.glb',
   'models/field.glb',
   'models/boulevard.glb',
   'models/overrides.json',
   'audio/overrides.json',
+  ...['motors.bin', 'motors.json', 'engine.json', 'drive.bin', 'drive.json', 'baku.worklet.js']
+    .map((name) => 'audio/' + name)
+    .filter((name) => existsSync('dist/' + name)),
 ]
 for (const folder of ['models', 'audio']) {
   for (const slot of Object.values(JSON.parse(read(folder + '/overrides.json')))) {

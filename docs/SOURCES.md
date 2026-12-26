@@ -2,7 +2,7 @@
 
 ## 数据使用范围
 
-本项目用于非商业车迷交流。衍生数据包 `public/data/` 和单文件网页内的对应数据按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 共享。署名 OpenF1，见其[首页许可](https://openf1.org/)与[接口文档](https://openf1.org/docs/)。已做时间对齐、插值、轨迹拟合、横向分离、格式转换和压缩。赛事和车队名称用于说明事实，商标权归各权利人。本项目未获 F1、FIA、车队或赛事方背书。
+本项目用于非商业车迷交流。衍生比赛数据包（不含独立的 `streets.json`） 和单文件网页内的对应数据按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 共享。署名 OpenF1，见其[首页许可](https://openf1.org/)与[接口文档](https://openf1.org/docs/)。已做时间对齐、插值、轨迹拟合、横向分离、格式转换和压缩。赛事和车队名称用于说明事实，商标权归各权利人。本项目未获 F1、FIA、车队或赛事方背书。
 
 | 依据 | 用途 |
 | --- | --- |
@@ -19,16 +19,16 @@
 
 ## 原型和上游
 
-用户仓库的 [fccd2bb](https://github.com/JalanRajah/Formula-view/commit/fccd2bbdf6ade844fce841eca7dfd920330307c9) 保留在 `race/` 和 `output/race/`。新版 Blender 构建直接调用其 `mesh/primitives.py` 与 `mesh/landmarks.py`，并参考原型的本地坐标、维修区和看台布置。未更改原始 HTML、视频及 Blender 工程。新 GLB 与网页可单独使用。
+旧原型见提交 [fccd2bb](https://github.com/JalanRajah/Formula-view/commit/fccd2bbdf6ade844fce841eca7dfd920330307c9)。重建地标所需的 primitives.py 和 landmarks.py 已迁入 `scripts/mesh/`，运行和构建均不再依赖旧原型目录。
 
-参考 [Vegas Replay 源码](https://github.com/osadavc/vegas-gp-2026-replay/tree/7da92b44b1f327f29b22460ae425ff1f592a145b) 和[线上效果](https://vegas-gp-2026-replay.vercel.app/)。检查时仓库根目录无 LICENSE，GitHub 的 license 字段为空。字体目录的 Saira 许可不覆盖项目。本公开分支不包含上游的源码、模型、车队贴图、音频或比赛数据。
+参考 [Vegas Replay 源码](https://github.com/osadavc/vegas-gp-2026-replay/tree/7da92b44b1f327f29b22460ae425ff1f592a145b) 和[线上效果](https://vegas-gp-2026-replay.vercel.app/)。检查时仓库根目录无 LICENSE，GitHub 的 license 字段为空。字体目录的 Saira 许可不覆盖项目。下表记录公开基础版本的实现。完整资源版另见项目自带的 [声明](../public/NOTICE.txt)。
 
 | 模块 | 参考实现观察 | 本版处理 |
 | --- | --- | --- |
 | 数据 | Python 离线构建轨迹与事件，JSON 描述二进制通道 | 重新采集指定场次，FIA 双表校正，独立 5 Hz 采样器 |
 | 建模 | `blender/lib/f1base`、各队构建脚本、车身分区绘制、不同精度 GLB | 独立生成车身截面、悬挂、翼片、Halo、头盔、胎壁与仪表，11 套配色使用同一底盘 |
 | 画面 | React、Three.js、状态管理、夜景材质、探针、后期、分档渲染 | Vite、TypeScript、Three.js，日间天空、环境反射、局部阴影、分区裁剪和动态分辨率 |
-| 交互 | 机位导演、计时塔、事件条、遥测卡片、画中画、数据抽屉 | 保留相近的布局和快捷键，独立制作中文界面、图形和时间控制器 |
+| 交互 | 机位导演、计时塔、事件条、遥测卡片、画中画、数据抽屉 | 保留相近的布局和快捷键，结合英文计时塔、中文数据抽屉和 React 玻璃控件 |
 | 声音 | 上游 SOUND 文档列有比赛车载、练习起步与赛道录音，另有维修区 WAV 和音频工作线程 | 未取得录音再分发授权。使用 Web Audio 生成引擎谐波、变速箱音、环境噪声、声像和多普勒变化，无配乐 |
 
 项目所有者已确认取得作者许可。带有原车队模型的版本单独交付给项目所有者。公开分支保留 `src/fleet.ts` 入口与独立制作的底盘，避免通过公共 Git 历史再分发原作者资产。加载有权使用的车队包时，可选模块 `src/teamcars.ts` 导出 `fleet(drivers, refresh)`，按发车顺序返回符合 TeamCar 接口的实例。仅在此模块缺失或加载出错时启用普通替换接口。单文件构建会内嵌本机车队资源，请勿将带私有资源的 HTML 提交到公开仓库。

@@ -1040,7 +1040,7 @@ def racecar(high):
 
 def landmarks():
     # Run the owner's original native geometry kit in a dedicated namespace.
-    src = ROOT / "race/src/mesh"
+    src = ROOT / "scripts/mesh"
     ns = {"__file__": str(src / "primitives.py")}
     for filename in ["primitives.py", "landmarks.py"]:
         exec(compile((src / filename).read_text(), str(src / filename), "exec"), ns)

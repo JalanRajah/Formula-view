@@ -145,6 +145,41 @@ export function lap(d: Driver, t: number) {
   const i = d.cross.findIndex((x) => t < x)
   return i < 0 ? Math.min(51, d.cross.length + (d.dnf ? 1 : 0)) : i + 1
 }
+// FIA Baku 2026 circuit drawing, normal-grip activation lines. Fade in
+// only after the rear axle has passed. No per-car wing sensor in the feed.
+export function straightMode(s: number, speed: number, gas: number, brake: number, restricted: boolean) {
+  if (restricted || brake || s < turns[1] + 110) return 0
+  const m = wrap(s)
+  const since =
+    m < turns[0]
+      ? m + L - turns[18] - 45
+      : m > turns[18]
+        ? m - turns[18] - 45
+        : m < turns[2]
+          ? m - turns[1] - 110
+          : -1
+  const end = m < turns[0] ? turns[0] : m < turns[2] ? turns[2] : turns[0] + L
+  return (
+    MathUtils.smoothstep(since, 3, 23) *
+    MathUtils.smoothstep(end - m, 30, 55) *
+    MathUtils.smoothstep(speed, 110, 136) *
+    MathUtils.smoothstep(gas, 65, 95)
+  )
+}
+
+// The aerial shot confirms both front tyres locked before T1 on lap 40.
+// Integrate the estimated slip fraction over distance so seeking backwards
+// and pausing give the same wheel phase as continuous playback.
+export const piaLockStart = 39 * L + 218
+export function frontMotion(n: number, s: number) {
+  const x = n === 81 ? s - piaLockStart : -1
+  const ramp = (v: number) => (v <= 0 ? 0 : v < 8 ? (v * v) / 16 : v - 4)
+  return {
+    frontS: x > 0 ? s - (ramp(x) - ramp(x - 36)) : s,
+    slip: clamp(Math.min(x / 8, (44 - x) / 8), 0, 1),
+  }
+}
+
 export class Trace {
   dist: Float32Array
   side: Int16Array
@@ -156,7 +191,8 @@ export class Trace {
   constructor(
     public d: Driver,
     buf: ArrayBuffer,
-    public hz: number
+    public hz: number,
+    public safety: Race['sc'] = []
   ) {
     const { offset: o, size: n } = d
     this.dist = new Float32Array(buf, o, n)
@@ -193,13 +229,39 @@ export class Trace {
       return road.at(q.s, q.d)
     }
     const pos = road.at(s, d, 0.026)
-    const tangent = road.dir(s),
-      v = at(0.115).sub(at(-0.115))
-    const forward = v.lengthSq() > 1 ? v.normalize().lerp(tangent, 0.22).normalize() : tangent
+    // Project the actual path (including its lateral offset) through the
+    // wheelbase. A bounded time window avoids amplifying cm quantisation.
     const speed = mix(this.speed[i], this.speed[i + 1], f - i)
-    const a = road.dir(s - 3),
-      b = road.dir(s + 3)
-    const steer = clamp(Math.atan2(a.z * b.x - a.x * b.z, a.dot(b)) * 0.57, -0.5, 0.5)
+    // At walking speeds lateral cleanup of the pit queue isn't a heading.
+    // Retain the short sample window and bias the car toward the lane.
+    const moving = MathUtils.smoothstep(speed, 40, 85)
+    const dt = mix(0.115, clamp(25.2 / Math.max(speed, 1), 0.12, 0.32), moving)
+    const prev = at(-dt),
+      next = at(dt)
+    const tangent = road.dir(s)
+    const forward = next.clone().sub(prev)
+    if (forward.lengthSq() > 1)
+      forward
+        .normalize()
+        .lerp(tangent, mix(0.22, 0.1, moving))
+        .normalize()
+    else forward.copy(tangent)
+    // Signed curvature of the circumcircle through three successive
+    // horizontal positions. Wheel angle is a reconstruction, not a feed.
+    const ax = pos.x - prev.x,
+      az = pos.z - prev.z,
+      bx = next.x - pos.x,
+      bz = next.z - pos.z
+    const divisor = Math.hypot(ax, az) * Math.hypot(bx, bz) * Math.hypot(ax + bx, az + bz)
+    const curvature = divisor > 2 ? (2 * (az * bx - ax * bz)) / divisor : 0
+    const steer = clamp(Math.atan(3.395 * curvature), -0.31, 0.31)
+    const velocityChange = (j: number) =>
+      this.speed[Math.max(0, Math.min(this.speed.length - 1, j + 1))] - this.speed[Math.max(0, j - 1)]
+    const acceleration = clamp(
+      (mix(velocityChange(i), velocityChange(i + 1), f - i) * this.hz) / (2 * 3.6 * 9.81),
+      -5,
+      2
+    )
     const n = lap(this.d, t)
     const onOldTyres = this.d.pits.some((p) => p.lap === n - 1 && p.change && t < p.change)
     const tyreLap = onOldTyres ? n - 1 : n
@@ -212,11 +274,20 @@ export class Trace {
     const gap = measured && (!position || measured[0] >= position[0]) ? measured : undefined
     return {
       driver: this.d,
+      ...frontMotion(this.d.n, s),
+      flap: straightMode(
+        s,
+        speed,
+        this.gas[i],
+        this.brake[i],
+        d > 8.1 || finished || this.safety.some(([a, b]) => a <= t && t < b)
+      ),
       s,
       d,
       pos,
       forward,
       steer,
+      acceleration,
       speed,
       rpm: mix(this.rpm[i], this.rpm[i + 1], f - i),
       gas: this.gas[i],
@@ -287,7 +358,12 @@ export function keyEvents(r: Race) {
     ],
     [r.sc[0][1], '第一次安全车结束', '赛会发布赛道恢复畅通指令。', 81],
     [change(3, 2), '维斯塔潘升至第二', '计时记录显示他升至皮亚斯特里之前。', 3],
-    [lapEnd[34] + 5, '1 号弯事故', '赛会记录涉及诺里斯、加斯利和科拉平托。回放定位为近似值。', 1],
+    [
+      lapEnd[34] + 5,
+      '1 号弯事故',
+      '科拉平托从内侧晚刹，碰到加斯利左侧，加斯利随后撞到诺里斯。回放估算入弯线路，未模拟撞击。',
+      1,
+    ],
     [r.sc[1][0], '第二次安全车', '赛会再次出动安全车。', 3],
     [
       call('ALL CARS THROUGH THE PIT LANE'),
@@ -298,6 +374,12 @@ export function keyEvents(r: Race) {
     [leader.pits[1].exit - leader.pits[1].duration, '维修区车阵', '16 次通行中，仅劳森有停车计时。', 3],
     [call('ALL CARS USE START/FINISH STRAIGHT'), '恢复使用主直道', '赛会准许车阵重新使用起终点直道。', 63],
     [r.sc[1][1], '第二次安全车结束', '拉塞尔领跑，维斯塔潘紧随其后。', 3],
+    [
+      driver(81).cross[38],
+      '皮亚斯特里锁死前轮',
+      '第 40 圈，皮亚斯特里在 1 号弯防守时锁死两只前轮，哈贾尔抓住机会。锁死位置和持续时间为估算。',
+      81,
+    ],
     [change(6, 3), '哈贾尔重返第三', '第 40 圈结束时，两辆红牛分列第二、第三。', 6],
     [change(12, 5), '安东内利升至第五', '从第十六位发车，计时显示他已排在汉密尔顿之前。', 12],
     [lapEnd[45], '最后五圈', '第 46 圈末，拉塞尔领先维斯塔潘 0.523 秒。', 63],

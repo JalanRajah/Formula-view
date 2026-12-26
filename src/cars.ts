@@ -303,6 +303,8 @@ export class Car {
     shade.material.opacity = 0.94
   }
   update(s: State, eye: T.Vector3, selected: boolean, mode: string, t: number) {
+    if (selected && document.documentElement.dataset.carReady !== String(s.driver.n))
+      document.documentElement.dataset.carReady = String(s.driver.n)
     const distance = eye.distanceTo(s.pos)
     this.root.visible = s.visible && (distance < 430 || selected || mode === 'map')
     if (!this.root.visible) return
@@ -311,10 +313,10 @@ export class Car {
     this.detail.visible = selected || distance < 22
     this.far.visible = !this.detail.visible
     if (!this.detail.visible) return
-    for (const w of this.wheels) w.rotation.x = s.s / 0.354
+    for (const w of this.wheels) w.rotation.x = (w.name.startsWith('wheel_F') ? s.frontS : s.s) / 0.354
     for (const a of this.rotors) a.rotation.y = s.steer
     if (this.flap && this.flap.userData.openDeg == null)
-      this.flap.rotation.x = s.speed > 260 && s.gas > 90 ? -0.28 : 0
+      this.flap.rotation.x = -0.28 * s.flap
     if (this.steering) this.steering.rotation.z = clamp(s.steer * 6, -1.55, 1.55)
     if (this.helmet) {
       this.helmet.rotation.y = s.steer * 0.72

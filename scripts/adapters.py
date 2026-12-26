@@ -44,6 +44,10 @@ assets = json.loads(
     .split("<script>window.BAKU=", 1)[1]
     .split("</script>", 1)[0]
 )
+# Test just the fixture chassis and override API. Do not send the entire
+# fleet and motor bank through a JSON automation channel.
+assets = {k: v for k, v in assets.items() if k.startswith("data/") or k in
+          ("models/formula.glb", "models/field.glb", "models/overrides.json")}
 assets.update(
     {
         "audio/overrides.json": pack(

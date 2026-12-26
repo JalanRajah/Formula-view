@@ -1,5 +1,7 @@
-public/data/*.bin binary
-public/data/*.json -diff
-public/models/*.glb binary
-media/*.html -diff
-media/*.mp4 binary
+*.glb binary
+*.bin binary
+*.woff2 binary
+*.jpg binary
+*.webp binary
+*.png binary
+*.blend binary
