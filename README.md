@@ -24,8 +24,8 @@
 使用 **Node.js 24**、**Git** 和支持 **WebGL 2** 的桌面浏览器。巴库赛道和比赛数据已经准备好，观看回放无需安装 Blender。
 
 ```sh
-git clone --depth 1 https://github.com/JalanRajah/Formula-view.git
-cd Formula-view
+git clone --depth 1 https://github.com/JalanRajah/Formula-2026Baku.git
+cd Formula-2026Baku
 npm ci
 npm run dev
 ```
