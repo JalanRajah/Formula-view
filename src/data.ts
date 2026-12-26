@@ -13,6 +13,10 @@ export interface Driver {
   gap: number | null
   penalty: number
   end: number
+  best: number
+  deleted: number[]
+  traps: (number | null)[]
+  mini: string[][]
   sectors: (number | null)[][]
   stints: [number, number, string, number][]
   pits: {
@@ -35,6 +39,8 @@ export interface Race {
   duration: number
   order: number[][]
   flags: [number, string][]
+  messages: [number, number | null, string][]
+  radio: [number, number, string][]
   sc: [number, number][]
   weather: number[][]
   overtakes: number[][]
@@ -47,7 +53,9 @@ declare global {
 export async function asset(file: string): Promise<ArrayBuffer> {
   const embedded = window.BAKU?.[file]
   if (embedded) {
-    const gz = Uint8Array.from(atob(embedded), (ch) => ch.charCodeAt(0))
+    const bytes = atob(embedded)
+    const gz = new Uint8Array(bytes.length)
+    for (let i = 0; i < bytes.length; i++) gz[i] = bytes.charCodeAt(i)
     const input = new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))
     return new Response(input).arrayBuffer()
   }
@@ -197,7 +205,7 @@ export class Trace {
     const tyreLap = onOldTyres ? n - 1 : n
     const stint = this.d.stints.find(([a, b]) => tyreLap >= a && tyreLap <= b) || this.d.stints.at(-1)!
     const finished = time >= this.d.end
-    const position = last(this.d.position, t)
+    const position = last(this.d.position, time)
     const measured = last(this.d.gaps, t)
     // OpenF1 position updates can precede intervals by several seconds.
     // Avoid showing a previous rival's split after an order change.
@@ -235,11 +243,13 @@ export function timing(rows: State[], t: number, r: Race) {
       return (
         (a.driver.rank ?? 100) - (b.driver.rank ?? 100) ||
         b.driver.cross.length - a.driver.cross.length ||
-        b.s - a.s
+        a.driver.cross.at(-1)! - b.driver.cross.at(-1)!
       )
     if (a.out !== b.out) return a.out ? 1 : -1
     if (a.out || (a.finished && b.finished))
-      return b.driver.cross.length - a.driver.cross.length || a.driver.end - b.driver.end
+      return (
+        b.driver.cross.length - a.driver.cross.length || a.driver.cross.at(-1)! - b.driver.cross.at(-1)!
+      )
     if (a.finished !== b.finished) return a.finished ? -1 : 1
     return a.rank - b.rank || b.s - a.s
   })
@@ -257,25 +267,53 @@ export function laptime(t: number) {
 }
 export const speeds = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64]
 export function keyEvents(r: Race) {
+  const driver = (n: number) => r.drivers.find((d) => d.n === n)!
+  const change = (n: number, pos: number) => driver(n).position.findLast(([, k]) => k === pos)![0]
+  const leader = driver(63),
+    lapEnd = leader.cross
+  const pit = leader.pits[0]
+  const call = (text: string) => r.flags.find(([, s]) => s === text)![0]
   const events: [number, string, string, number][] = [
-    [0, '正赛起步', '22 辆赛车 · 发车直道', 63],
-    [6.3, '首弯争夺', '皮亚斯特里在首圈升至第二', 81],
-    [r.drivers[0].cross[5] - 2, '追击领奖台', '第 7 圈结束时，维斯塔潘已升至第三', 3],
-    [r.sc[0][0], '第一次安全车', '赛会宣布出动安全车', 63],
-    [r.drivers[0].pits[0].exit - 19, '领跑者进站', '拉塞尔换上软胎', 63],
-    [r.sc[0][1], '恢复比赛', '赛道开放', 81],
-    [4059, '1 号弯事故', '赛会记录涉及 NOR、GAS 和 COL', 1],
-    [r.sc[1][0], '第二次安全车', '赛会再次出动安全车', 3],
-    [r.sc[1][0] + 3, '全场通过维修区', '赛会指令 · 第 36 圈', 63],
-    [4178, '维修区车阵', '16 辆赛车经维修区通过', 3],
-    [r.sc[1][1], '再度起跑', '距离终点还剩 13 圈', 3],
-    [r.drivers[0].cross[45], '最后五圈', '巴库街道上的最后追逐', 63],
-    [r.drivers[0].cross[49], '最后一圈', '切到维斯塔潘的车载视角', 3],
-    [5876.5, '冲线决胜', '冠亚军相差 0.196 秒', 3],
-    [r.duration, '最终成绩', '博托莱托赛后加罚 10 秒，列第 15', 63],
+    [0, '正赛起步', '拉塞尔从杆位发车，维斯塔潘排在第八位。', 63],
+    [change(81, 2), '皮亚斯特里升至第二', '首圈计时显示，皮亚斯特里已排在勒克莱尔之前。', 81],
+    [change(3, 3), '维斯塔潘进入前三', '从第八位出发，第 7 圈结束时已升至第三。', 3],
+    [r.sc[0][0], '第一次安全车', '赛会出动安全车，车阵重新靠拢。', 63],
+    [pit.exit - pit.duration, '拉塞尔进站', '领跑者从中性胎换为软胎，出站后仍保持领先。', 63],
+    [
+      call('LAPPED CARS MAY NOW OVERTAKE THE SAFETY CAR: 77'),
+      '博塔斯获准解套',
+      '赛会允许 77 号车超过安全车。',
+      77,
+    ],
+    [r.sc[0][1], '第一次安全车结束', '赛会发布赛道恢复畅通指令。', 81],
+    [change(3, 2), '维斯塔潘升至第二', '计时记录显示他升至皮亚斯特里之前。', 3],
+    [lapEnd[34] + 5, '1 号弯事故', '赛会记录涉及诺里斯、加斯利和科拉平托。回放定位为近似值。', 1],
+    [r.sc[1][0], '第二次安全车', '赛会再次出动安全车。', 3],
+    [
+      call('ALL CARS THROUGH THE PIT LANE'),
+      '全场通过维修区',
+      '赛会要求所有赛车改道，16 辆车有完整通行计时。',
+      63,
+    ],
+    [leader.pits[1].exit - leader.pits[1].duration, '维修区车阵', '16 次通行中，仅劳森有停车计时。', 3],
+    [call('ALL CARS USE START/FINISH STRAIGHT'), '恢复使用主直道', '赛会准许车阵重新使用起终点直道。', 63],
+    [r.sc[1][1], '第二次安全车结束', '拉塞尔领跑，维斯塔潘紧随其后。', 3],
+    [change(6, 3), '哈贾尔重返第三', '第 40 圈结束时，两辆红牛分列第二、第三。', 6],
+    [change(12, 5), '安东内利升至第五', '从第十六位发车，计时显示他已排在汉密尔顿之前。', 12],
+    [lapEnd[45], '最后五圈', '第 46 圈末，拉塞尔领先维斯塔潘 0.523 秒。', 63],
+    [lapEnd[leader.best - 1], '全场最快圈', '拉塞尔第 49 圈跑出 1:44.916。', 63],
+    [lapEnd[49], '最后一圈', '第 50 圈末两车相差 0.906 秒。切换到维斯塔潘车载。', 3],
+    [leader.end - 5, '冲线决胜', '拉塞尔率先冲线，维斯塔潘仅落后 0.196 秒。', 3],
+    [change(41, 7), '林德布拉德升至第七', '最终比奥康早 0.030 秒完成正赛。', 41],
+    [r.duration, '最终成绩', '博托莱托赛后加罚 10 秒，由第 13 位降至第 15 位。', 63],
   ]
   for (const d of r.drivers)
     if (d.dnf)
-      events.push([d.end - 10, d.code + ' 退赛前', d.name + ' · 完成 ' + d.cross.length + ' 圈', d.n])
+      events.push([
+        d.end - 10,
+        d.code + ' 退赛前',
+        d.name + ' 完成 ' + d.cross.length + ' 圈。回看最后有效遥测前 10 秒。',
+        d.n,
+      ])
   return events.sort((a, b) => a[0] - b[0])
 }

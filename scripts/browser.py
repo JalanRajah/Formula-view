@@ -210,7 +210,7 @@ def run(args):
             frame(p)
             assert txt("#cameraName") == "车载" and txt("#number") == "3"
             key("d")
-            for tab in ["laps", "pits", "compare", "control", "result"]:
+            for tab in ["positions", "laps", "compare", "events", "pits", "control", "tyres", "track", "result"]:
                 click('[data-tab="' + tab + '"]')
                 assert len(txt("#drawer .list")) > 50
             assert p.locator(".result").count() == 22

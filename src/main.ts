@@ -5,6 +5,11 @@ import '@fontsource/barlow/latin-500.css'
 import '@fontsource/barlow-condensed/latin-700.css'
 import '@fontsource/rajdhani/latin-700.css'
 import './style.css'
+import './broadcast.css'
+import './analysis.css'
+import { RacePanel, tabs } from './analysis'
+import { outline } from './outline'
+import { lapSeconds } from './timing'
 import {
   asset,
   json,
@@ -45,11 +50,11 @@ const button = (id: string, title: string, glyph: Glyph, text = '') =>
 const stage = $<HTMLCanvasElement>('stage'),
   app = $('app')
 const loading = $('load')
-loading.innerHTML =
-  '<div class="boot">' +
-  logo +
-  ' FORMULA VIEW</div><div class="bar"><i id="bar"></i></div><span id="progress">正在读取正赛计时</span>'
+loading.innerHTML = `<svg id="loadingTrack" viewBox="0 0 430 310" aria-hidden="true">
+ <polygon points="${outline}"/><polygon id="outline" points="${outline}" pathLength="100"/></svg>
+ <div class="boot">${logo} FORMULA VIEW</div><div class="bar"><i id="bar"></i></div><span id="progress">巴库 · 正在读取正赛计时</span>`
 const progress = (v: number, t: string) => {
+  $('outline').style.strokeDashoffset = String(100 - v)
   $('bar').style.width = v + '%'
   $('progress').textContent = t + '  ·  ' + v + '%'
 }
@@ -88,32 +93,11 @@ const descriptions = [
 ]
 const num = (val: number | string | null | undefined) =>
   typeof val === 'number' ? '+' + val.toFixed(3) : val || '—'
-const classify = (d: Driver) => (d.dnf ? 'DNF' : d.rank === 1 ? '1:38:02.143' : num(d.gap))
-const seconds = (a: number) => Math.round(a * 1000) / 1000
-function chart(d: Driver) {
-  const durations = d.cross.map((v, i) => seconds(v - (d.cross[i - 1] || 0)))
-  const best = Math.min(...durations)
-  return durations
-    .map(
-      (v, i) =>
-        '<button data-time="' +
-        (d.cross[i - 1] || 0) +
-        '" class="line"><b>L' +
-        (i + 1) +
-        '</b><span class="lapbar"><i style="width:' +
-        Math.min(100, v / 1.9) +
-        '%;background:' +
-        (v === best ? '#b589ff' : d.color) +
-        '"></i></span><span>' +
-        laptime(v) +
-        '</span></button>'
-    )
-    .join('')
-}
 async function start() {
   await Promise.all([
     document.fonts.load('italic 900 80px Barlow'),
     document.fonts.load('900 80px Barlow'),
+    document.fonts.load('800 72px Saira'),
   ])
   progress(12, '同步赛会记录')
   const [race, line, buffer] = await Promise.all([
@@ -155,18 +139,17 @@ async function start() {
     .join('')
   app.innerHTML = `
  <section id="welcome">
- <header>${logo}<b>FORMULA <i>VIEW</i></b></header>
- <div id="hero"><div class="kicker">${flag} 2026 &nbsp; / &nbsp; ROUND 15</div>
- <h1>BAKU<span>26</span></h1><h2>阿塞拜疆大奖赛</h2>
- <div class="en">AZERBAIJAN GRAND PRIX</div>
- <p>巴库城市赛道 &nbsp; · &nbsp; 2026 年 9 月 26 日</p>
- <div class="facts"><div><b>51</b> 圈</div><div><b>22</b> 车手</div><div><b>6.003</b> 公里</div></div>
- <div class="actions"><button id="enter">${icon('Play', 17)}观看正赛</button><button id="last">最后一圈 ${icon('ChevronsRight', 17)}</button></div></div>
- <footer><span>3D RACE REPLAY</span><span>非官方回放 &nbsp; · &nbsp; 数据来自 OpenF1 及 FIA</span></footer></section>
+ <header>${logo}<b>FORMULA VIEW</b><span>RACE REPLAY</span></header>
+ <div id="hero"><div class="kicker">${flag} <b>2026</b><i></i> ROUND 15 <i></i> 26 SEP</div>
+ <h1>AZERBAIJAN<br>GRAND PRIX</h1>
+ <h2>阿塞拜疆大奖赛</h2>
+ <div class="facts"><div>巴库城市赛道</div><div><b>51</b>圈</div><div><b>22</b>车手</div><div><b>6.003</b>km</div></div>
+ <div class="actions"><button id="enter">${icon('Play', 17)} 观看正赛</button><button id="last">最后一圈 ${icon('ChevronsRight', 17)}</button><button id="explore">${icon('ChartNoAxesColumn', 17)} 比赛数据</button></div></div>
+ <footer><span>BAKU CITY CIRCUIT</span><span>非官方回放　/　计时与遥测　FIA · OpenF1</span></footer></section>
  <section id="hud" hidden>
  <div id="shade"></div><div id="names"></div>
  <div id="tower">
- <button id="home" title="回到封面">${flag}<strong>BAKU <i>26</i></strong>${icon('RotateCcw', 13)}</button>
+ <button id="home" title="回到封面">${flag}<strong>BAKU <i>2026</i></strong>${icon('RotateCcw', 13)}</button>
  <button id="laphead"><span id="lap"></span><span id="condition">正赛</span>${icon('ChevronUp', 14)}</button>
  <div id="ranking"></div>
  <div id="foot"><button id="delta" title="切换间隔">${icon('ArrowUpDown', 12)} <span>距头车</span></button><button id="compact">前 10</button></div></div>
@@ -181,6 +164,7 @@ async function start() {
  <div id="pilot"><div id="identity"></div><span id="number"></span></div>
  <div id="revs"><div id="lights"></div><div><section><b id="speed"></b> <small>KM/H</small></section><section><b id="gear"></b> <small>GEAR</small></section></div></div>
  <div class="pedals"><label>油门 <span><i id="gas"></i></span></label><label>刹车 <span><i id="brake"></i></span></label><b id="rpm"></b></div>
+ <div id="splits"><div>上一圈 <b id="previousLap"></b></div><div>个人最快 <b id="bestLap"></b></div></div>
  <div class="rubber"><strong id="tyre"></strong><small id="age"></small></div>
  </div>
  <section id="transport">
@@ -203,7 +187,7 @@ async function start() {
   )
   let t = clamp(Number(params.get('t')) || 0, 0, total),
     rate = 1
-  let opening = !params.has('t') && !params.has('camera') && !params.has('driver')
+  let opening = !params.has('panel') && !params.has('t') && !params.has('camera') && !params.has('driver')
   let playing = false,
     dirty = true,
     mini = false,
@@ -227,8 +211,7 @@ async function start() {
     count = 0,
     focusTag = -1
   let noticeUntil = 0,
-    tempText = '',
-    sideCompare = 3
+    tempText = ''
   const route = new Route(road, $<HTMLCanvasElement>('route'))
   const seek = $<HTMLInputElement>('seek')
   const initial = params.get('camera') as CameraMode
@@ -353,6 +336,7 @@ async function start() {
     menu = ''
   }
   function closeDrawer() {
+    panel.clear()
     $('drawer').hidden = true
     drawer = ''
     $('hud').classList.remove('inspect')
@@ -423,198 +407,45 @@ async function start() {
         })
     )
   }
-  const tabs: Record<string, string> = {
-    events: '关键时刻',
-    laps: '逐圈',
-    pits: '进站',
-    compare: '对比',
-    control: '赛会',
-    result: '成绩',
-  }
+  const panel = new RacePanel($('drawer'), race, road, traces, events, {
+    close: closeDrawer,
+    open: openDrawer,
+    select: (n) => select(find(n)),
+    seek: (n, at) => {
+      closeDrawer()
+      id = find(n)
+      world.look = 0
+      seekTo(at)
+    },
+  })
   function openDrawer(key: string) {
     closeMenu()
     drawer = key
     const el = $('drawer')
     el.hidden = false
     $('hud').classList.add('inspect')
-    const d = race.drivers[id],
-      other = race.drivers[find(sideCompare)]
-    let title = key === 'info' ? '操作与来源' : '比赛数据'
+    if (key !== 'info') {
+      panel.show(key, t, race.drivers[id].n, rows)
+      return
+    }
+    panel.clear()
     let body = ''
-    if (key === 'events')
-      body = events
-        .map(
-          ([at, name, desc], i) =>
-            '<button data-event="' +
-            i +
-            '" class="event"><time>' +
-            timecode(at) +
-            '</time><span><b>' +
-            name +
-            '</b><small>' +
-            desc +
-            '</small></span>' +
-            icon('ChevronRight', 14) +
-            '</button>'
-        )
-        .join('')
-    if (key === 'laps') body = '<h4>' + d.name + '　·　点击圈速跳转</h4>' + chart(d)
-    if (key === 'pits')
-      body =
-        '<p>维修区耗时包含通过时间。第 36 圈在安全车指令下通过，只有 LAW 有记录的停车时间。</p>' +
-        race.drivers
-          .flatMap((d) => d.pits.map((p) => ({ ...p, d })))
-          .sort((a, b) => a.exit - b.exit)
-          .map(
-            (p) =>
-              '<button class="line" data-driver="' +
-              p.d.n +
-              '" data-time="' +
-              (p.exit - p.duration - 3) +
-              '"><b>L' +
-              p.lap +
-              '　' +
-              p.d.code +
-              '</b><span>' +
-              p.duration.toFixed(3) +
-              ' s</span><span>' +
-              (p.stop ? '停车 ' + p.stop + ' s' : p.lap === 36 ? '通过' : '停车未计时') +
-              '</span></button>'
-          )
-          .join('')
-    if (key === 'compare')
-      body =
-        '<h4>圈速比较　' +
-        d.code +
-        '　·　<select id="compareSelect" aria-label="对比车手">' +
-        race.drivers
-          .map(
-            (a) =>
-              '<option value="' +
-              a.n +
-              '" ' +
-              (a.n === sideCompare ? 'selected' : '') +
-              '>' +
-              a.name +
-              '</option>'
-          )
-          .join('') +
-        '</select></h4>' +
-        d.cross
-          .map((x, i) => {
-            const a = x - (d.cross[i - 1] || 0),
-              b = other.cross[i] - (other.cross[i - 1] || 0)
-            return (
-              '<button class="line" data-time="' +
-              (d.cross[i - 1] || 0) +
-              '"><b>L' +
-              (i + 1) +
-              '</b><span>' +
-              laptime(a) +
-              '</span><span>' +
-              (b ? laptime(b) : '—') +
-              '</span><b style="color:' +
-              (a < b ? '#4ae1bd' : '#ff7783') +
-              '">' +
-              (b ? (a - b).toFixed(3) : '—') +
-              '</b></button>'
-            )
-          })
-          .join('')
-    if (key === 'control')
-      body =
-        '<p>OpenF1 赛会消息 · 英文原文，时间自比赛起算</p>' +
-        race.flags
-          .filter(([s]) => s < total || s > 6400)
-          .map(
-            ([at, text]) =>
-              '<button class="event" data-time="' +
-              at +
-              '"><time>' +
-              (at > total ? '赛后' : timecode(at)) +
-              '</time><span>' +
-              text +
-              '</span></button>'
-          )
-          .join('')
-    if (key === 'result')
-      body =
-        '<p>赛后最终分类　·　BOR 黄旗下超车加罚 10 秒，由第 13 位降至第 15 位。COL 因引发碰撞被罚 10 秒，未完赛。</p>' +
-        race.drivers
-          .slice()
-          .sort(
-            (a, b) => (a.rank ?? 99) - (b.rank ?? 99) || b.cross.length - a.cross.length || b.end - a.end
-          )
-          .map(
-            (d) =>
-              '<button class="line result" data-driver="' +
-              d.n +
-              '"><b>' +
-              (d.rank || 'NC') +
-              '</b><span style="border-left:3px solid ' +
-              d.color +
-              '">' +
-              d.name +
-              '</span><small>' +
-              d.cross.length +
-              ' 圈</small><b>' +
-              classify(d) +
-              '</b></button>'
-          )
-          .join('')
-    if (key === 'info')
-      body =
-        '<h4>键盘快捷键</h4>' +
-        keyRows
-          .map(([a, b]) => '<div class="line"><b>' + a + '</b><span>' + b + '</span></div>')
-          .join('') +
-        '<h4>关于回放</h4><p>非官方、非商业的三维重建。定位来自 OpenF1，横向走线、事故位置、建筑和车身细节为近似值。声音根据转速实时合成。车手成绩以赛后分类为准。</p><p>计时与遥测改编自 <a href="https://openf1.org/" target="_blank" rel="noopener">OpenF1</a>，按 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 共享。经 FIA 逐圈表与 F1 官方成绩核对。巴库环境独立重建。' +
-        (document.documentElement.dataset.carReady
-          ? '赛车、车手装备与部分渲染代码来自 osadavc 的 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>，经项目方确认获准使用。涂装基于拉斯维加斯版本，哈斯 31 号车贴和头盔为近似重绘'
-          : '本次载入独立制作的通用底盘，交互参考 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>') +
-        '。</p>'
+    body =
+      '<h4>键盘快捷键</h4>' +
+      keyRows.map(([a, b]) => '<div class="line"><b>' + a + '</b><span>' + b + '</span></div>').join('') +
+      '<h4>关于回放</h4><p>非官方、非商业的三维重建。定位来自 OpenF1，横向走线、事故位置、建筑和车身细节为近似值。声音根据转速实时合成。车手成绩以赛后分类为准。</p><p>计时与遥测改编自 <a href="https://openf1.org/" target="_blank" rel="noopener">OpenF1</a>，按 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 共享。经 FIA 逐圈表与 F1 官方成绩核对。巴库环境独立重建。' +
+      (document.documentElement.dataset.carReady
+        ? '赛车、车手装备与部分渲染代码来自 osadavc 的 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>，经项目方确认获准使用。涂装基于拉斯维加斯版本，哈斯 31 号车贴和头盔为近似重绘'
+        : '本次载入独立制作的通用底盘，交互参考 <a href="https://github.com/osadavc/vegas-gp-2026-replay" target="_blank" rel="noopener">Vegas Replay</a>') +
+      '。</p>'
+
     el.innerHTML =
-      '<header><strong>' +
-      title +
-      '</strong>' +
+      '<header><strong>操作与来源</strong>' +
       button('closeDrawer', '关闭', 'X') +
-      '</header>' +
-      (key === 'info'
-        ? ''
-        : '<nav>' +
-          Object.keys(tabs)
-            .map(
-              (k) =>
-                '<button class="' +
-                (k === key ? 'chosen' : '') +
-                '" data-tab="' +
-                k +
-                '">' +
-                tabs[k] +
-                '</button>'
-            )
-            .join('') +
-          '</nav>') +
-      '<div class="list">' +
+      '</header><div class="list">' +
       body +
       '</div>'
     $('closeDrawer').onclick = closeDrawer
-    el.querySelectorAll<HTMLElement>('[data-tab]').forEach(
-      (b) => (b.onclick = () => openDrawer(b.dataset.tab!))
-    )
-    el.querySelectorAll<HTMLElement>('[data-time],[data-driver]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          closeDrawer()
-          if (b.dataset.driver) select(find(Number(b.dataset.driver)))
-          if (b.dataset.time) seekTo(Number(b.dataset.time))
-        })
-    )
-    if (key === 'compare')
-      $<HTMLSelectElement>('compareSelect').onchange = (e) => {
-        sideCompare = Number((e.target as HTMLSelectElement).value)
-        openDrawer('compare')
-      }
   }
   function updateMap() {
     large = !large
@@ -641,13 +472,16 @@ async function start() {
   const pitDiversion = race.flags.find(([, m]) => m === 'ALL CARS THROUGH THE PIT LANE')![0]
   const straightOpen = race.flags.find(([, m]) => m === 'ALL CARS USE START/FINISH STRAIGHT')![0]
   function ui() {
+    if (drawer && drawer !== 'info') panel.update(t, rows)
     const driver = active.driver,
       place = sorted.indexOf(active) + 1
     const sc = race.sc.some(([a, b]) => t >= a && t < b)
     const final = t >= total
     const allLap = lap(leader, t)
-    $('condition').textContent = sc ? '安全车' : t >= leader.end ? '方格旗' : '正赛'
+    $('condition').textContent = final ? '赛后' : sc ? '安全车' : t >= leader.end ? '方格旗' : '正赛'
     $('condition').className = sc ? 'yellow' : ''
+    $('delta').lastElementChild!.textContent = final ? '赛后差距' : byInterval ? '距前车' : '距头车'
+    $<HTMLButtonElement>('delta').disabled = final
     $('lap').innerHTML = 'LAP <b>' + allLap + '</b><small> / 51</small>'
     $('ranking').style.setProperty('--rows', String(limit))
     $('ranking').classList.toggle('jump', jump || rate >= 8)
@@ -668,7 +502,9 @@ async function start() {
               ? num(d.gap)
               : 'P1'
             : r.finished
-              ? 'FIN'
+              ? i
+                ? num((Math.round(d.end * 1000) - Math.round(leader.end * 1000)) / 1000)
+                : 'P1'
               : r.pit
                 ? 'PIT'
                 : i
@@ -731,6 +567,13 @@ async function start() {
     $('tyre').style.color = compound(active.compound)
     $('tyre').textContent = active.compound[0]
     $('age').textContent = active.age + ' 圈'
+    const done = active.finished ? driver.cross.length : Math.max(0, active.lap - 1)
+    const prev = lapSeconds(driver, done)
+    put($('previousLap'), prev == null ? '—' : laptime(prev) + (driver.deleted.includes(done) ? '*' : ''))
+    let personal = Infinity
+    for (let k = 1; k <= done; k++)
+      if (!driver.deleted.includes(k)) personal = Math.min(personal, lapSeconds(driver, k)!)
+    put($('bestLap'), isFinite(personal) ? laptime(personal) : '—')
     const weather = last(race.weather, t)
     $('area').innerHTML =
       area(active.s) + (large ? '<br>气温 ' + weather?.[1] + '°C　赛道 ' + weather?.[2] + '°C' : '')
@@ -799,6 +642,14 @@ async function start() {
   const actions: Record<string, () => void> = {
     enter: () => enter(),
     last: () => enter(true),
+    explore: () => {
+      opening = false
+      $('welcome').hidden = true
+      $('hud').hidden = false
+      changeCamera('tv')
+      seekTo(0)
+      openDrawer('positions')
+    },
     play: () => run(!playing),
     back: () => step(-1),
     next: () => step(1),
@@ -815,7 +666,7 @@ async function start() {
     settings: () => openMenu('settings'),
     info: () => (drawer === 'info' ? closeDrawer() : openDrawer('info')),
     events: () => (drawer === 'events' ? closeDrawer() : openDrawer('events')),
-    stats: () => (drawer ? closeDrawer() : openDrawer('laps')),
+    stats: () => (drawer && drawer !== 'info' ? closeDrawer() : openDrawer('positions')),
     delta: () => {
       byInterval = !byInterval
       $('delta').lastElementChild!.textContent = byInterval ? '距前车' : '距头车'
@@ -917,6 +768,7 @@ async function start() {
     if (e.altKey || e.metaKey || e.ctrlKey || e.target instanceof HTMLSelectElement) return
     const k = e.key.toLowerCase()
     if (opening) {
+      if (e.target instanceof HTMLButtonElement) return
       if (k === ' ' || k === 'enter') {
         e.preventDefault()
         enter()
@@ -1009,6 +861,8 @@ async function start() {
   }
   progress(97, '准备发车')
   render()
+  const firstPanel = params.get('panel')
+  if (firstPanel && Object.hasOwn(tabs, firstPanel)) openDrawer(firstPanel)
   loading.remove()
   app.classList.add('ready')
   requestAnimationFrame(loop)
